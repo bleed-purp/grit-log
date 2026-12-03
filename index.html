@@ -82,6 +82,10 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .stagebox .bar{height:10px;border-radius:6px;background:var(--line);margin:6px 0 4px;overflow:hidden}.stagebox .bar i{display:block;height:100%;background:#00aa55}
 .stagepick{grid-template-columns:repeat(6,minmax(0,1fr))}.stagepick button{font-size:11px;min-height:36px;padding:2px;text-transform:capitalize}
 .stagepick button[aria-pressed=true]{background:var(--rust);color:#fff}
+.stagebox .today{margin-top:6px}.xplog{margin-top:4px;font-size:13px}.xplog span{display:inline-block;min-width:26px;margin-right:4px;padding:1px 4px;border-radius:6px;background:var(--line);text-align:center;font-weight:700}.xplog .up{background:#cdeccf;color:#1d5e2a}.xplog .dn{background:#f4cfc4;color:#8a2a12}
+.stagebox details{margin-top:6px}.stagebox summary{cursor:pointer;font-weight:700;font-size:13px}
+.famehd{font:600 17px Fredoka,sans-serif;margin:10px 0 6px}#fame{margin-bottom:12px}.fame1{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 10px;margin-bottom:6px}.fame1 img{width:54px;height:54px;object-fit:contain}.fame1 small{display:block;color:var(--soft)}
+.growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
 .streaks b{display:block;font:600 26px Fredoka,sans-serif}
@@ -147,10 +151,13 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
   <div class="top"><h2>History &amp; streaks</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="stagebox" id="stageInfo"></div>
   <div class="seg stagepick" id="stagePick"></div>
+  <h3 class="famehd">🏆 Hall of Fame</h3><div id="fame"></div>
   <div class="streaks" id="streaks"></div>
   <table class="hist"><thead><tr><th>Day</th><th>🍎</th><th>💧</th><th>👣</th><th>🌙</th><th>📚</th></tr></thead><tbody id="histRows"><tr><td colspan="6">Loading…</td></tr></tbody></table>
-  <p class="hint"><span class="dot d1"></span> goal met · <span class="dot d5"></span> halfway · <span class="dot d0"></span> not yet. A "good day" is one where your five habits average 60% or more.</p>
+  <p class="hint"><span class="dot d1"></span> goal met · <span class="dot d5"></span> halfway · <span class="dot d0"></span> not yet. Each finished day earns XP from how your five habits averaged.</p>
 </div></div>
+
+<div class="sheet" id="pGrow" role="dialog" aria-modal="true" aria-label="Grit grew up"><div class="panel growmsg" id="growMsg"></div></div>
 
 <div class="sheet" id="pSync" role="dialog" aria-modal="true" aria-label="Watch sync"><div class="panel">
   <div class="top"><h2>Watch sync</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -436,7 +443,12 @@ const ROOM = {};
 const GRIT = {"bored": [194, 193, 97, 184], "drink0": [232, 163, 111, 150], "drink1": [233, 163, 111, 149], "drink2": [233, 163, 111, 150], "drink3": [233, 163, 111, 149], "eat0": [272, 169, 116, 156], "eat1": [278, 168, 117, 154], "eat2": [278, 168, 117, 154], "eat3": [272, 169, 116, 156], "excited1": [195, 197, 98, 198], "excited2": [200, 190, 100, 178], "happy": [194, 193, 97, 184], "hungry": [194, 193, 97, 184], "idle": [194, 193, 97, 184], "idle2": [194, 193, 97, 184], "sad": [194, 193, 97, 184], "sick": [194, 193, 97, 184], "sit": [194, 172, 98, 161], "sleep": [198, 166, 102, 144], "thirsty": [194, 193, 97, 184], "tired": [194, 193, 97, 184], "walkB0": [169, 291, 85, 177], "walkB1": [181, 272, 97, 178], "walkB2": [218, 243, 133, 177], "walkB3": [193, 263, 109, 178], "walkBL0": [291, 254, 97, 178], "walkBL1": [255, 258, 96, 179], "walkBL2": [227, 241, 94, 178], "walkBL3": [247, 256, 96, 179], "walkBR0": [306, 235, 212, 177], "walkBR1": [303, 220, 208, 178], "walkBR2": [278, 213, 181, 178], "walkBR3": [299, 216, 203, 178], "walkF0": [193, 198, 96, 185], "walkF1": [193, 194, 97, 186], "walkF2": [193, 198, 98, 185], "walkF3": [193, 194, 97, 186], "walkFL0": [207, 202, 90, 184], "walkFL1": [224, 197, 90, 185], "walkFL2": [236, 197, 90, 183], "walkFL3": [229, 188, 91, 185], "walkFR0": [189, 196, 100, 182], "walkFR1": [179, 187, 89, 184], "walkFR2": [180, 201, 90, 183], "walkFR3": [177, 196, 87, 184], "walkL0": [298, 201, 99, 180], "walkL1": [302, 200, 100, 181], "walkL2": [281, 200, 99, 180], "walkL3": [300, 201, 100, 181], "walkR0": [280, 197, 182, 179], "walkR1": [261, 195, 162, 180], "walkR2": [241, 200, 144, 179], "walkR3": [255, 192, 157, 180], "wave": [189, 195, 88, 188]};   // smooth sprites: [w, h, anchor x, anchor y]
 // life stages: kid sprites live in grit/, the others in grit/<stage>/
 const STAGES = ['hatchling', 'baby', 'kid', 'teen', 'adult', 'elder'];
-const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50};    // good days needed
+const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50};    // old system (kept for moving old saves over)
+// level-up points: each stage has its own bar; fill it and Grit grows, then the bar starts again at 0
+const NEED = {hatchling: 10, baby: 20, kid: 35, teen: 50, adult: 70, elder: 90};      // elder full = retires
+// points for one finished day, from the average of the five habits
+function dayXP(avg) { if (avg == null) return -1; if (avg >= 80) return 3; if (avg >= 60) return 2; if (avg >= 40) return 1; if (avg >= 20) return 0; return -2; }
+const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks.';
 let STAGE = 'kid', META = {kid: GRIT};
 const gpath = (st, n) => st === 'kid' ? 'grit/' + n + '.webp' : 'grit/' + st + '/' + n + '.webp';
 const gimg = n => img(gpath(STAGE, n));
@@ -678,32 +690,76 @@ cv.addEventListener('click', ev => {
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
 function whichFloor() {}
-// ---------- growing up: every good day (habits average 60%+) is one step ----------
-async function growUp() {
-  const g = goals.grit || {xp: STAGE_XP.kid, upTo: null};          // everyone starts as the kid you know
-  const yest = new Date(); yest.setDate(yest.getDate() - 1);
-  const stop = g.upTo; let added = 0;
-  for (let i = 1; i <= 14; i++) {
-    const d = new Date(); d.setDate(d.getDate() - i); const k = dayKey(d);
-    if (stop && k <= stop) break;
-    try { const r = await rpc('gl_get', {p_code: CODE, p_day: k}); const l = r && r.day && r.day.levels;
-      if (l && (l.food + l.water + l.move + l.sleep + l.mind) / 5 >= 60) added++; } catch (e) {}
+// ---------- growing up: level-up points per stage; the elder retires to the Hall of Fame ----------
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function gritState() {
+  let g = goals.grit;
+  if (!g || g.stage == null) {                                       // move an old save (total good days) over
+    const old = g && typeof g.xp === 'number' ? g.xp : STAGE_XP.kid;
+    g = {stage: stageFor(old), pts: 0, gen: 1, born: today(), upTo: g && g.upTo || null, total: 0, log: []};
+    goals.grit = g;
   }
-  const before = stageFor(g.xp); g.xp += added; g.upTo = dayKey(yest); goals.grit = g; saveGoals();
-  const now = goals.gritPreview || stageFor(g.xp);
-  await useStage(now);
-  if (added && stageFor(g.xp) !== before && typeof react === 'function') react('excited', 3);
+  if (!goals.fame) goals.fame = [];
+  return g;
+}
+const gritName = g => 'Grit' + (g.gen > 1 ? ' ' + (ROMAN[g.gen] || g.gen) : '');
+function avgOf(l) { return l ? (l.food + l.water + l.move + l.sleep + l.mind) / 5 : null; }
+async function growUp() {
+  const g = gritState();
+  const yest = new Date(); yest.setDate(yest.getDate() - 1);
+  const first = g.upTo || dayKey(yest);                                 // a brand-new save starts counting today
+  const todo = [];
+  for (let i = 1; i <= 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); const k = dayKey(d); if (k <= first) break; todo.unshift(k); }
+  const events = [];
+  for (const k of todo) {
+    let l = null; try { const r = await rpc('gl_get', {p_code: CODE, p_day: k}); l = r && r.day && r.day.levels; } catch (e) { return; }  // offline: try later
+    const avg = avgOf(l), xp = dayXP(avg);
+    g.pts = Math.max(0, g.pts + xp); if (xp > 0) g.total = (g.total || 0) + xp;
+    g.log = (g.log || []).concat([[k, xp]]).slice(-14);
+    while (g.pts >= NEED[g.stage]) {
+      g.pts -= NEED[g.stage];
+      const i = STAGES.indexOf(g.stage);
+      if (i < STAGES.length - 1) { g.stage = STAGES[i + 1]; events.push({grow: g.stage}); }
+      else {                                                            // retirement
+        goals.fame.push({name: gritName(g), born: g.born, retired: k, total: g.total || 0});
+        events.push({retire: gritName(g)});
+        Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: []});
+        break;
+      }
+    }
+  }
+  if (todo.length) g.upTo = todo[todo.length - 1]; else if (!g.upTo) g.upTo = dayKey(yest);
+  goals.grit = g; saveGoals();
+  await useStage(goals.gritPreview || g.stage);
   showStage();
+  if (events.length) celebrate(events[events.length - 1]);
+}
+function celebrate(ev) {
+  const el = $('growMsg'); if (!el) return;
+  el.innerHTML = ev.retire
+    ? '<div class="big">🏆</div><h2>' + ev.retire + ' retired!</h2><p>He lived a full life and now hangs in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
+    : '<div class="big">🎉</div><h2>Grit grew up!</h2><p>He is a <b>' + ev.grow + '</b> now. Keep the good days coming.</p>';
+  el.innerHTML += '<button class="primary" data-close>Yay</button>';
+  $('pGrow').classList.add('on'); if (typeof react === 'function') react('excited', 3);
 }
 function showStage() {
-  const g = goals.grit || {xp: STAGE_XP.kid}, st = stageFor(g.xp), i = STAGES.indexOf(st), nx = STAGES[i + 1];
+  const g = gritState(), st = g.stage, i = STAGES.indexOf(st), nx = STAGES[i + 1], need = NEED[st];
   const el = $('stageInfo'); if (!el) return;
-  el.innerHTML = '<b>' + st[0].toUpperCase() + st.slice(1) + ' Grit</b> · ' + g.xp + ' good days' +
-    (nx ? '<div class="bar"><i style="width:' + Math.round(100 * (g.xp - STAGE_XP[st]) / (STAGE_XP[nx] - STAGE_XP[st])) + '%"></i></div><small>' + (STAGE_XP[nx] - g.xp) + ' more good days until he grows into a ' + nx + '</small>' : '<small>Fully grown!</small>');
+  const tAvg = avgOf(levelsPct()), tXP = dayXP(tAvg);
+  const recent = (g.log || []).slice(-7).map(([k, x]) => '<span class="' + (x > 0 ? 'up' : x < 0 ? 'dn' : '') + '">' + (x > 0 ? '+' : '') + x + '</span>').join('');
+  el.innerHTML = '<b>' + gritName(g) + ' · ' + st[0].toUpperCase() + st.slice(1) + '</b>' +
+    '<div class="bar"><i style="width:' + Math.round(100 * g.pts / need) + '%"></i></div>' +
+    '<small>' + g.pts + ' / ' + need + ' XP — ' + (nx ? (need - g.pts) + ' more to grow into a ' + nx : (need - g.pts) + ' more until he retires to the Hall of Fame') + '</small>' +
+    '<div class="today">Today so far: <b>' + (tXP > 0 ? '+' : '') + tXP + ' XP</b> <small>(counts at midnight)</small></div>' +
+    (recent ? '<div class="xplog">Last days: ' + recent + '</div>' : '') +
+    '<details><summary>How XP works</summary><small>' + XP_RULES + '</small></details>';
   $('stagePick').innerHTML = STAGES.map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
+  const f = goals.fame || [], fe = $('fame');
+  if (fe) fe.innerHTML = f.length ? f.slice().reverse().map(r => '<div class="fame1"><img src="grit/elder/wave.webp" alt=""><div><b>' + r.name + '</b><small>' + r.born + ' → ' + r.retired + ' · ' + r.total + ' XP earned</small></div></div>').join('')
+    : '<small>No one yet. Raise Grit all the way past elder and he retires here.</small>';
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-stage]'); if (!b) return;
-  const k = b.dataset.stage, real = stageFor((goals.grit || {xp: 5}).xp);
+  const k = b.dataset.stage, real = gritState().stage;
   goals.gritPreview = k === real ? null : k; saveGoals(); await useStage(k); showStage(); });
 
 // ---------- history & streaks (last 14 days) ----------
@@ -726,7 +782,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 14;
+const APP_V = 15;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
