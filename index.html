@@ -263,7 +263,7 @@ function render() {
 }
 
 // ---------- habits ----------
-$('bWater').onclick = () => { day.water++; save(); react('excited', 1.5); };
+$('bWater').onclick = () => { day.water++; save(); closeSheets(); feed('drink'); };
 document.addEventListener('click', e => {
   const del = e.target.closest('[data-del]'); if (del) { day.food.splice(+del.dataset.del, 1); save(); }
   if (e.target.closest('#wMinus')) { day.water = Math.max(0, day.water - 1); save(); }
@@ -405,7 +405,7 @@ $('fSave').onclick = () => {
   const d = new Date();
   day.food.push({name: $('rName').value || 'Food', kcal: +$('rK').value || 0, protein: +$('rP').value || 0, carbs: +$('rC').value || 0, fat: +$('rF').value || 0,
     src: {photo: 'photo', barcode: 'barcode', label: 'label', text: 'described'}[mode], time: d.getHours() % 12 + (d.getHours() % 12 ? 0 : 12) + ':' + pad(d.getMinutes()) + (d.getHours() < 12 ? 'am' : 'pm')});
-  stopScan(); sheet($('foodSheet'), false); save(); react('excited', 2);
+  stopScan(); closeSheets(); save(); feed('eat');
 };
 
 
@@ -413,9 +413,9 @@ $('fSave').onclick = () => {
 // Scrolling walks the camera down the hall. Furniture stands against the walls and faces
 // into the hall (drawn on the wall plane, with a side and top so it has depth).
 const ROOM = {};
-const GRIT = {"bored": [194, 193, 97, 184], "excited1": [195, 197, 98, 198], "excited2": [200, 190, 100, 178], "happy": [194, 193, 97, 184], "hungry": [194, 193, 97, 184], "idle": [194, 193, 97, 184], "idle2": [194, 193, 97, 184], "sad": [194, 193, 97, 184], "sick": [194, 193, 97, 184], "sit": [194, 172, 98, 161], "sleep": [198, 166, 102, 144], "thirsty": [194, 193, 97, 184], "tired": [194, 193, 97, 184], "walkB0": [169, 291, 85, 177], "walkB1": [181, 272, 97, 178], "walkB2": [218, 243, 133, 177], "walkB3": [193, 263, 109, 178], "walkBL0": [291, 254, 97, 178], "walkBL1": [255, 258, 96, 179], "walkBL2": [227, 241, 94, 178], "walkBL3": [247, 256, 96, 179], "walkBR0": [306, 235, 212, 177], "walkBR1": [303, 220, 208, 178], "walkBR2": [278, 213, 181, 178], "walkBR3": [299, 216, 203, 178], "walkF0": [193, 198, 96, 185], "walkF1": [193, 194, 97, 186], "walkF2": [193, 198, 98, 185], "walkF3": [193, 194, 97, 186], "walkFL0": [207, 202, 90, 184], "walkFL1": [224, 197, 90, 185], "walkFL2": [236, 197, 90, 183], "walkFL3": [229, 188, 91, 185], "walkFR0": [189, 196, 100, 182], "walkFR1": [179, 187, 89, 184], "walkFR2": [180, 201, 90, 183], "walkFR3": [177, 196, 87, 184], "walkL0": [298, 201, 99, 180], "walkL1": [302, 200, 100, 181], "walkL2": [281, 200, 99, 180], "walkL3": [300, 201, 100, 181], "walkR0": [280, 197, 182, 179], "walkR1": [261, 195, 162, 180], "walkR2": [241, 200, 144, 179], "walkR3": [255, 192, 157, 180], "wave": [189, 195, 88, 188]};   // smooth sprites: [w, h, anchor x, anchor y]
+const GRIT = {"bored": [194, 193, 97, 184], "drink0": [232, 163, 111, 150], "drink1": [233, 163, 111, 149], "drink2": [233, 163, 111, 150], "drink3": [233, 163, 111, 149], "eat0": [272, 169, 116, 156], "eat1": [278, 168, 117, 154], "eat2": [278, 168, 117, 154], "eat3": [272, 169, 116, 156], "excited1": [195, 197, 98, 198], "excited2": [200, 190, 100, 178], "happy": [194, 193, 97, 184], "hungry": [194, 193, 97, 184], "idle": [194, 193, 97, 184], "idle2": [194, 193, 97, 184], "sad": [194, 193, 97, 184], "sick": [194, 193, 97, 184], "sit": [194, 172, 98, 161], "sleep": [198, 166, 102, 144], "thirsty": [194, 193, 97, 184], "tired": [194, 193, 97, 184], "walkB0": [169, 291, 85, 177], "walkB1": [181, 272, 97, 178], "walkB2": [218, 243, 133, 177], "walkB3": [193, 263, 109, 178], "walkBL0": [291, 254, 97, 178], "walkBL1": [255, 258, 96, 179], "walkBL2": [227, 241, 94, 178], "walkBL3": [247, 256, 96, 179], "walkBR0": [306, 235, 212, 177], "walkBR1": [303, 220, 208, 178], "walkBR2": [278, 213, 181, 178], "walkBR3": [299, 216, 203, 178], "walkF0": [193, 198, 96, 185], "walkF1": [193, 194, 97, 186], "walkF2": [193, 198, 98, 185], "walkF3": [193, 194, 97, 186], "walkFL0": [207, 202, 90, 184], "walkFL1": [224, 197, 90, 185], "walkFL2": [236, 197, 90, 183], "walkFL3": [229, 188, 91, 185], "walkFR0": [189, 196, 100, 182], "walkFR1": [179, 187, 89, 184], "walkFR2": [180, 201, 90, 183], "walkFR3": [177, 196, 87, 184], "walkL0": [298, 201, 99, 180], "walkL1": [302, 200, 100, 181], "walkL2": [281, 200, 99, 180], "walkL3": [300, 201, 100, 181], "walkR0": [280, 197, 182, 179], "walkR1": [261, 195, 162, 180], "walkR2": [241, 200, 144, 179], "walkR3": [255, 192, 157, 180], "wave": [189, 195, 88, 188]};   // smooth sprites: [w, h, anchor x, anchor y]
 const gimg = n => img('grit/' + n + '.webp');
-const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "calendar", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
+const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
@@ -436,6 +436,8 @@ const THINGS = [
   {t: 'box',  k: 'fridge',     side: -1, z0: 2.75, z1: 3.45, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
   {t: 'box',  k: 'counter',    side: -1, z0: 3.45, z1: 4.6, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
   {t: 'box',  k: 'cooler',     side: 1,  z0: 3.0, z1: 3.42, dep: 0.38, h: 1.05, sideC: '#aaaaaa', topC: '#55aaff', open: 'pWater', label: '💧 Water'},
+  {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.1, z1: 3.1, x: -0.3, w: 0.26, h: 0.14},
+  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.3, z1: 3.3, x: 0.42, w: 0.26, h: 0.12},
   {t: 'wall', k: 'picture',    side: 1,  z0: 3.9, z1: 4.55, up: 1.25, h: 0.5},
   {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.25, z1: 6.15, dep: 0.36, h: 1.5, sideC: '#553300', topC: '#aa5500', open: 'pMind', label: '📚 Mind'},
   {t: 'box',  k: 'armchair',   side: 1,  z0: 5.7, z1: 6.3, dep: 0.6, h: 0.85, sideC: '#770033', topC: '#ff55aa', open: 'pMind'},
@@ -453,6 +455,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const proj = (x, y, z) => { const d = z - camZ; return [CX + x * F / d, CY + (EYE - y) * F / d]; };   // y = height above the floor
 function dirFor(dx, dz) { return (Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8; }        // 0 = toward you
 function turnToward(a, w) { const d = (w - a + 8) % 8; return d === 0 ? a : (d <= 4 ? (a + 1) % 8 : (a + 7) % 8); }
+// eat at the bowl by the fridge, drink at the dish by the water cooler
+const FEED = {eat: {x: -0.06, z: 3.1, face: 6}, drink: {x: 0.2, z: 3.3, face: 2}};
+function feed(kind) { const f = FEED[kind]; G.task = {kind, x: f.x, z: f.z, face: f.face, t: 0}; G.react = null; G.awakeT = Math.max(G.awakeT || 0, 10); }
 function react(kind, secs) { G.react = kind; G.reactT = secs; G.tx = G.x; G.tz = G.z; G.wait = Math.max(G.wait, secs); }
 function moodFrame(t) {
   if (G.react === 'excited') return (Math.floor(t * 3) % 2) ? 'excited1' : 'excited2';
@@ -588,13 +593,14 @@ function frame(now) {
   const lo = camZ + 1.15, hi = camZ + 2.3;
   if (G.awakeT > 0) G.awakeT -= dt;
   // asleep: he stays curled up where he is until you tap him
-  const sleeping = MOOD === 'sleep' && G.awakeT <= 0 && !G.react;
+  const sleeping = MOOD === 'sleep' && G.awakeT <= 0 && !G.react && !G.task;
   if (sleeping) {
     // his bed is in the bedroom; if you weren't looking when he dozed off, that's where he is
     if (!G.inBed && (G.z - camZ < 0.6 || G.z - camZ > 4.5 || !G.seen)) { G.x = 0.12; G.z = 8.75; G.face = 0; }
     G.inBed = true; G.tx = G.x; G.tz = G.z;
   } else G.inBed = false;
-  if (!sleeping && (G.tz < lo - .15 || G.tz > hi + .15)) { G.tz = Math.min(HALL - .7, Math.max(lo, Math.min(hi, G.z < lo ? lo + .3 : hi - .3))); G.tx = Math.max(-.35, Math.min(.35, G.x + (Math.random() - .5) * .3)); }
+  if (G.task) { G.tx = G.task.x; G.tz = G.task.z; }
+  else if (!sleeping && (G.tz < lo - .15 || G.tz > hi + .15)) { G.tz = Math.min(HALL - .7, Math.max(lo, Math.min(hi, G.z < lo ? lo + .3 : hi - .3))); G.tx = Math.max(-.35, Math.min(.35, G.x + (Math.random() - .5) * .3)); }
   const asleep = sleeping;
   let name;
   const dx = G.tx - G.x, dz = G.tz - G.z, dist = Math.hypot(dx, dz);
@@ -603,6 +609,10 @@ function frame(now) {
     if (G.face !== want) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, want); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
     else { const k = Math.min(1, 1.0 * dt / dist); G.x += dx * k; G.z += dz * k;
       G.stepT -= dt; if (G.stepT <= 0) { G.step = (G.step + 1) % 4; G.stepT = 0.17; } name = 'walk' + DIRS[G.face] + G.step; }
+  } else if (G.task) {
+    // at the bowl: turn to it, then eat / drink for a few seconds
+    if (G.face !== G.task.face) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, G.task.face); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
+    else { G.task.t += dt; name = G.task.kind + (Math.floor(G.task.t * 3.5) % 4); if (G.task.t > 3.2) { G.task = null; react('excited', 1.4); } }
   } else if (G.face !== 0 && !asleep) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, 0); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
   else {
     name = asleep ? 'sleep' : (MOOD === 'sleep' && !G.react ? 'tired' : moodFrame(t)); G.wait -= dt;
@@ -620,6 +630,26 @@ cv.addEventListener('click', ev => {
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
 function whichFloor() {}
+// ---------- updates: check for a newer version and refresh by itself ----------
+const APP_V = 9;
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
+    if (j && j.v > APP_V) location.replace(location.pathname + '?v=' + j.v);
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+
+// ---------- values sent in by the iPhone Shortcut: ?sleep=7.5&steps=8000&mind=15 ----------
+function takeParams() {
+  const q = new URLSearchParams(location.search); let changed = false;
+  const sl = parseFloat(q.get('sleep')), st = parseInt(q.get('steps')), mi = parseFloat(q.get('mind'));
+  if (sl > 0 && sl < 24) { day.sleep = Math.round(sl * 4) / 4; changed = true; }
+  if (st > 0) { day.steps = st; changed = true; }
+  if (mi > 0) { day.mindMin = Math.max(day.mindMin, mi); changed = true; }
+  if (changed) { save(); try { history.replaceState(null, '', location.pathname); } catch (e) {} if (typeof react === 'function') react('excited', 2); }
+}
+
 // ---------- start ----------
 const lg = local.get('gl-goals'); if (lg) goals = {...DEF_GOALS, ...lg};
 const ld = local.get('gl-' + today()); if (ld) day = {...day, ...ld};
@@ -630,12 +660,12 @@ async function boot() {
     $('codeOut').value = CODE;
     const g = await rpc('gl_get', {p_code: CODE, p_day: today()});
     if (g) { if (g.goals && Object.keys(g.goals).length) goals = {...DEF_GOALS, ...g.goals}; if (g.day) day = {...day, ...g.day}; }
-    render(); showTimer(); $('saveNote').textContent = 'Synced.';
-  } catch(e) { $('saveNote').textContent = "Can't reach the database right now — saving on this phone."; }
+    render(); showTimer(); $('saveNote').textContent = 'Synced.'; takeParams();
+  } catch(e) { $('saveNote').textContent = "Can't reach the database right now — saving on this phone."; takeParams(); }
 }
 $('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(CODE || ''); $('copyCode').textContent = 'Copied'; } catch(e) { $('codeOut').select(); } };
 $('useCode').onclick = () => { const c = $('codeIn').value.trim(); if (/^[0-9a-f-]{36}$/i.test(c)) { CODE = c; local.set('gl-code', c); boot(); } };
-boot();
+boot(); checkUpdate();
 setInterval(render, 60000);
 }
 </script>
