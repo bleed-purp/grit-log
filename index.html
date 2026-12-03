@@ -446,7 +446,7 @@ const GRIT = {"bored": [194, 193, 97, 184], "drink0": [232, 163, 111, 150], "dri
 const STAGES = ['hatchling', 'baby', 'kid', 'teen', 'adult', 'elder'];
 const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50};    // old system (kept for moving old saves over)
 // level-up points: each stage has its own bar; fill it and Grit grows, then the bar starts again at 0
-const NEED = {hatchling: 10, baby: 20, kid: 35, teen: 50, adult: 70, elder: 90};      // elder full = retires
+const NEED = {hatchling: 6, baby: 10, kid: 16, teen: 22, adult: 28, elder: 38};      // 120 total ≈ 2 months of 60%+ days; elder full = retires
 // points for one finished day, from the average of the five habits
 function dayXP(avg) { if (avg == null) return -1; if (avg >= 80) return 3; if (avg >= 60) return 2; if (avg >= 40) return 1; if (avg >= 20) return 0; return -2; }
 const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks.';
@@ -793,7 +793,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 16;
+const APP_V = 17;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
