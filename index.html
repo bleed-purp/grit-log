@@ -87,6 +87,7 @@ html.hallpage,html.hallpage body{overflow:hidden;overscroll-behavior:none;height
 .stagebox details{margin-top:6px}.stagebox summary{cursor:pointer;font-weight:700;font-size:13px}
 .famehd{font:600 17px Fredoka,sans-serif;margin:10px 0 6px}#fame{margin-bottom:12px}.fame1{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 10px;margin-bottom:6px}.fame1 img{width:54px;height:54px;object-fit:contain}.fame1 small{display:block;color:var(--soft)}
 .fame1.gone{filter:grayscale(.85);opacity:.85}
+.stagebox .hp{margin-top:8px;font-size:14px}.stagebox .hp b{font:600 16px Fredoka,sans-serif}
 .stagebox .warn{margin-top:6px;padding:6px 8px;border-radius:10px;background:#f4cfc4;color:#7a2410;font-weight:700;font-size:13px}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
@@ -271,7 +272,7 @@ function render() {
   const avg = (L.food + L.water + L.move + L.sleep + L.mind) / 5, h = d.getHours();
   let s = 'idle', msg = ['Doing alright', 'Keep it going and Grit perks up.'];
   if (h >= 23 || h < 7) { s = 'sleep'; msg = ['Asleep', 'Grit is resting. Log your sleep in the morning.']; }
-  else if (typeof sickNow === 'function' && sickNow()) { s = 'sick'; msg = ['Sick', 'Grit is ill from too many rough days. A 40% day helps him recover.']; }
+  else if (typeof sickNow === 'function' && sickNow()) { s = 'sick'; msg = ['Sick', 'Grit is ill from too many rough days. Good days slowly bring him back.']; }
   else if (L.food < .2 && h >= 11) { s = 'hungry'; msg = ['Hungry!', 'Grit could use a meal. Log some food.']; }
   else if (L.water < .2 && h >= 11) { s = 'thirsty'; msg = ['Thirsty', 'A glass of water would help.']; }
   else if (avg >= .75) { s = 'happy'; msg = ['So happy', 'Great day — Grit is thriving.']; }
@@ -452,8 +453,10 @@ const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50}
 const NEED = {hatchling: 6, baby: 10, kid: 16, teen: 22, adult: 28, elder: 38};      // 120 total ≈ 2 months of 60%+ days; elder full = retires
 // points for one finished day, from the average of the five habits
 function dayXP(avg) { if (avg == null) return -1; if (avg >= 80) return 3; if (avg >= 60) return 2; if (avg >= 40) return 1; if (avg >= 20) return 0; return -2; }
-const SICK_AT = 5, DIE_AT = 7;    // days in a row of neglect (under 20%, or nothing logged)
-const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks. Neglect (under 20% or nothing logged): 5 days in a row and he gets sick, 7 and he dies. One 40%+ day makes him well again.';
+// health meter 0–100: moves a little each finished day, so one good day doesn't cure him at once
+const SICK_BELOW = 30, WELL_AT = 50;   // gets sick under 30, only well again once back up to 50
+function healthStep(avg) { if (avg == null || avg < 20) return -15; if (avg < 40) return -5; if (avg < 60) return 5; if (avg < 80) return 10; return 15; }
+const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks. Health is a separate meter (0–100): under 20% or nothing logged −15, 20–39% −5, 40%+ +5, 60%+ +10, 80%+ +15. Under 30 he gets sick and stays sick until it climbs back to 50. At 0 he dies.';
 let STAGE = 'kid', META = {kid: GRIT};
 const gpath = (st, n) => st === 'kid' ? 'grit/' + n + '.webp' : 'grit/' + st + '/' + n + '.webp';
 const gimg = n => img(gpath(STAGE, n));
@@ -731,11 +734,14 @@ async function growUp() {
     const avg = avgOf(l), xp = dayXP(avg);
     g.pts = Math.max(0, g.pts + xp); if (xp > 0) g.total = (g.total || 0) + xp;
     g.log = (g.log || []).concat([[k, xp]]).slice(-14);
-    g.neglect = (avg == null || avg < 20) ? (g.neglect || 0) + 1 : (avg >= 40 ? 0 : (g.neglect || 0));
-    if (g.neglect >= DIE_AT) {                                           // permadeath: remembered, then a new egg
+    if (g.health == null) g.health = Math.max(0, 100 - 15 * (g.neglect || 0));
+    g.health = Math.max(0, Math.min(100, g.health + healthStep(avg)));
+    if (g.health < SICK_BELOW) g.sick = true; else if (g.health >= WELL_AT) g.sick = false;
+    g.neglect = g.sick ? 5 : 0;                                          // older watch faces read this
+    if (g.health <= 0) {                                           // permadeath: remembered, then a new egg
       goals.fame.push({name: gritName(g), born: g.born, died: k, stage: g.stage, total: g.total || 0});
       events.push({die: gritName(g), stage: g.stage});
-      Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: [], neglect: 0});
+      Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: [], neglect: 0, health: 100, sick: false});
       continue;
     }
     while (g.pts >= NEED[g.stage]) {
@@ -759,21 +765,22 @@ async function growUp() {
 function celebrate(ev) {
   const el = $('growMsg'); if (!el) return;
   el.innerHTML = ev.die
-    ? '<div class="big">🕯️</div><h2>' + ev.die + ' passed away</h2><p>He went ' + DIE_AT + ' days without care and didn\'t make it. He\'s remembered in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
+    ? '<div class="big">🕯️</div><h2>' + ev.die + ' passed away</h2><p>His health ran out after too many rough days. He\'s remembered in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
     : ev.retire
     ? '<div class="big">🏆</div><h2>' + ev.retire + ' retired!</h2><p>He lived a full life and now hangs in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
     : '<div class="big">🎉</div><h2>Grit grew up!</h2><p>He is a <b>' + ev.grow + '</b> now. Keep the good days coming.</p>';
   el.innerHTML += '<button class="primary" data-close>' + (ev.die ? 'Goodbye, ' + ev.die : 'Yay') + '</button>';
   $('pGrow').classList.add('on'); if (typeof react === 'function') react('excited', 3);
 }
+function healthOf(g) { return g.health == null ? Math.max(0, 100 - 15 * (g.neglect || 0)) : g.health; }
 function healthLine(g, tAvg) {
-  const n = g.neglect || 0; if (!n) return '';
-  if (sickNow()) return '<div class="warn">🤒 Grit is sick (' + n + ' rough days in a row). ' + (DIE_AT - n) + ' more and he dies — get today to 40% and he recovers.</div>';
-  if (n >= 3) return '<div class="warn">😟 ' + n + ' rough days in a row. At ' + SICK_AT + ' he gets sick.</div>';
-  return '';
+  const h = healthOf(g), col = h < SICK_BELOW ? '#c0392b' : h < WELL_AT ? '#e0a020' : '#00aa55', st = healthStep(tAvg);
+  let note = '';
+  if (g.sick) note = '<div class="warn">🤒 Grit is sick. Good days slowly bring him back — he\'s well again at ' + WELL_AT + '. At 0 he dies.</div>';
+  else if (h < WELL_AT) note = '<div class="warn">😟 Health is getting low. Under ' + SICK_BELOW + ' he gets sick.</div>';
+  return '<div class="hp">❤️ Health <b>' + h + '</b>/100 <small>(today so far: ' + (st > 0 ? '+' : '') + st + ')</small><div class="bar"><i style="width:' + h + '%;background:' + col + '"></i></div></div>' + note;
 }
-// sick from the neglect streak — a 40%+ day today already starts making him better
-function sickNow() { const g = goals.grit; if (!g || (g.neglect || 0) < SICK_AT) return false; const a = avgOf(levelsPct()); return !(a >= 40); }
+function sickNow() { const g = goals.grit; return !!(g && g.sick); }
 function showStage() {
   const g = gritState(), st = g.stage, i = STAGES.indexOf(st), nx = STAGES[i + 1], need = NEED[st];
   const el = $('stageInfo'); if (!el) return;
@@ -817,7 +824,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 18;
+const APP_V = 19;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
