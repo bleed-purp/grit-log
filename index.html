@@ -77,6 +77,16 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 @keyframes bob{50%{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.spot{animation:none}}
 .panel .shelf{border:0}
+.stagebox{background:var(--bg);border-radius:14px;padding:10px 12px;margin:6px 0 8px;font-size:14px}.stagebox b{font:600 18px Fredoka,sans-serif}
+.stagebox .bar{height:10px;border-radius:6px;background:var(--line);margin:6px 0 4px;overflow:hidden}.stagebox .bar i{display:block;height:100%;background:#00aa55}
+.stagepick{grid-template-columns:repeat(6,minmax(0,1fr))}.stagepick button{font-size:11px;min-height:36px;padding:2px;text-transform:capitalize}
+.stagepick button[aria-pressed=true]{background:var(--rust);color:#fff}
+.streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
+.streaks b{display:block;font:600 26px Fredoka,sans-serif}
+.hist{width:100%;border-collapse:collapse;text-align:center;font-size:15px}.hist th{font-size:16px;padding:4px}.hist td{padding:6px 2px;border-top:1px solid var(--line)}
+.hist td:first-child{text-align:left;font-weight:700;white-space:nowrap}
+.dot{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid #2b1a0d;vertical-align:middle}.d1{background:#00aa55}.d5{background:linear-gradient(90deg,#e9a25c 50%,transparent 50%)}.d0{border-color:#bbb}.dn{border:0}
 @media (prefers-reduced-motion:reduce){.jar i{transition:none}}
 </style></head><body>
 <header class="hdr"><div><h1>Grit's hall</h1><span class="date" id="date"></span></div><div class="mood2" id="mood"></div></header>
@@ -130,6 +140,15 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
   <div class="row"><div style="flex:1"><label for="gW">Water (glasses)</label><input id="gW" type="number" inputmode="numeric"></div><div style="flex:1"><label for="gS">Sleep (hours)</label><input id="gS" type="number" inputmode="decimal" step="0.5"></div></div>
   <div class="row"><div style="flex:1"><label for="gM">Mind (minutes)</label><input id="gM" type="number" inputmode="numeric"></div><div style="flex:1"><label for="gSt">Steps</label><input id="gSt" type="number" inputmode="numeric"></div></div>
   <p class="hint" id="saveNote">Saving…</p>
+</div></div>
+
+<div class="sheet" id="pHistory" role="dialog" aria-modal="true" aria-label="History"><div class="panel">
+  <div class="top"><h2>History &amp; streaks</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="stagebox" id="stageInfo"></div>
+  <div class="seg stagepick" id="stagePick"></div>
+  <div class="streaks" id="streaks"></div>
+  <table class="hist"><thead><tr><th>Day</th><th>🍎</th><th>💧</th><th>👣</th><th>🌙</th><th>📚</th></tr></thead><tbody id="histRows"><tr><td colspan="6">Loading…</td></tr></tbody></table>
+  <p class="hint"><span class="dot d1"></span> goal met · <span class="dot d5"></span> halfway · <span class="dot d0"></span> not yet. A "good day" is one where your five habits average 60% or more.</p>
 </div></div>
 
 <div class="sheet" id="pSync" role="dialog" aria-modal="true" aria-label="Watch sync"><div class="panel">
@@ -414,8 +433,18 @@ $('fSave').onclick = () => {
 // into the hall (drawn on the wall plane, with a side and top so it has depth).
 const ROOM = {};
 const GRIT = {"bored": [194, 193, 97, 184], "drink0": [232, 163, 111, 150], "drink1": [233, 163, 111, 149], "drink2": [233, 163, 111, 150], "drink3": [233, 163, 111, 149], "eat0": [272, 169, 116, 156], "eat1": [278, 168, 117, 154], "eat2": [278, 168, 117, 154], "eat3": [272, 169, 116, 156], "excited1": [195, 197, 98, 198], "excited2": [200, 190, 100, 178], "happy": [194, 193, 97, 184], "hungry": [194, 193, 97, 184], "idle": [194, 193, 97, 184], "idle2": [194, 193, 97, 184], "sad": [194, 193, 97, 184], "sick": [194, 193, 97, 184], "sit": [194, 172, 98, 161], "sleep": [198, 166, 102, 144], "thirsty": [194, 193, 97, 184], "tired": [194, 193, 97, 184], "walkB0": [169, 291, 85, 177], "walkB1": [181, 272, 97, 178], "walkB2": [218, 243, 133, 177], "walkB3": [193, 263, 109, 178], "walkBL0": [291, 254, 97, 178], "walkBL1": [255, 258, 96, 179], "walkBL2": [227, 241, 94, 178], "walkBL3": [247, 256, 96, 179], "walkBR0": [306, 235, 212, 177], "walkBR1": [303, 220, 208, 178], "walkBR2": [278, 213, 181, 178], "walkBR3": [299, 216, 203, 178], "walkF0": [193, 198, 96, 185], "walkF1": [193, 194, 97, 186], "walkF2": [193, 198, 98, 185], "walkF3": [193, 194, 97, 186], "walkFL0": [207, 202, 90, 184], "walkFL1": [224, 197, 90, 185], "walkFL2": [236, 197, 90, 183], "walkFL3": [229, 188, 91, 185], "walkFR0": [189, 196, 100, 182], "walkFR1": [179, 187, 89, 184], "walkFR2": [180, 201, 90, 183], "walkFR3": [177, 196, 87, 184], "walkL0": [298, 201, 99, 180], "walkL1": [302, 200, 100, 181], "walkL2": [281, 200, 99, 180], "walkL3": [300, 201, 100, 181], "walkR0": [280, 197, 182, 179], "walkR1": [261, 195, 162, 180], "walkR2": [241, 200, 144, 179], "walkR3": [255, 192, 157, 180], "wave": [189, 195, 88, 188]};   // smooth sprites: [w, h, anchor x, anchor y]
-const gimg = n => img('grit/' + n + '.webp');
-const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
+// life stages: kid sprites live in grit/, the others in grit/<stage>/
+const STAGES = ['hatchling', 'baby', 'kid', 'teen', 'adult', 'elder'];
+const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50};    // good days needed
+let STAGE = 'kid', META = {kid: GRIT};
+const gpath = (st, n) => st === 'kid' ? 'grit/' + n + '.webp' : 'grit/' + st + '/' + n + '.webp';
+const gimg = n => img(gpath(STAGE, n));
+async function useStage(st) {
+  if (!META[st]) { try { META[st] = await (await fetch('grit/' + st + '/meta.json')).json(); } catch (e) { return; } }
+  STAGE = st; Object.keys(META[st]).forEach(n => img(gpath(st, n)));
+}
+function stageFor(xp) { let s = 'hatchling'; for (const k of STAGES) if (xp >= STAGE_XP[k]) s = k; return s; }
+const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
@@ -432,7 +461,8 @@ const THINGS = [
   {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -0.78, w: 0.34, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, open: 'pToday', label: '📊 Today'},
   {t: 'box',  k: 'desk',       side: 1,  z0: 0.95, z1: 1.85, dep: 0.48, h: 0.78, sideC: null, topC: '#888888', open: 'pSync', label: '⌚ Watch'},
-  {t: 'wall', k: 'clock',      side: 1,  z0: 2.05, z1: 2.35, up: 1.5, h: 0.3},
+  {t: 'wall', k: 'trophies',   side: 1,  z0: 1.95, z1: 2.45, up: 1.15, h: 0.34, open: 'pHistory', label: '🏆 History'},
+  {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 2.75, z1: 3.45, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
   {t: 'box',  k: 'counter',    side: -1, z0: 3.45, z1: 4.6, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
   {t: 'box',  k: 'cooler',     side: 1,  z0: 3.0, z1: 3.42, dep: 0.38, h: 1.05, sideC: '#aaaaaa', topC: '#55aaff', open: 'pWater', label: '💧 Water'},
@@ -527,8 +557,14 @@ function drawHall(night) {
   // end wall + window
   const [ex0, ey0] = proj(-HW, TOP, HALL), [ex1, ey1] = proj(HW, 0, HALL);
   c.fillStyle = '#aaaaff'; c.fillRect(ex0, ey0, ex1 - ex0, ey1 - ey0); c.strokeStyle = '#000'; c.strokeRect(ex0, ey0, ex1 - ex0, ey1 - ey0);
-  const wi = img(BB[night ? 'window_night' : 'window']), [wx, wy] = proj(-0.32, 1.75, HALL), [wx2, wy2] = proj(0.32, 0.95, HALL);
+  const wi = img(BB[night ? 'window_night' : 'window']), [wx, wy] = proj(-0.78, 1.75, HALL), [wx2, wy2] = proj(-0.18, 0.95, HALL);
   if (wi.complete) c.drawImage(wi, wx, wy, wx2 - wx, wy2 - wy);
+  // a door at the end of the hall
+  const [d0x, d0y] = proj(0.12, 1.62, HALL), [d1x, d1y] = proj(0.78, 0, HALL), [i0x, i0y] = proj(0.17, 1.57, HALL), [i1x] = proj(0.73, 0, HALL);
+  c.fillStyle = '#000'; c.fillRect(d0x, d0y, d1x - d0x, d1y - d0y); c.fillStyle = '#aa5500'; c.fillRect(i0x, i0y, i1x - i0x, d1y - i0y);
+  const pan = (a, b, y0, y1) => { const [x0, yy0] = proj(a, y0, HALL), [x1, yy1] = proj(b, y1, HALL); c.strokeStyle = '#552200'; c.strokeRect(x0, yy0, x1 - x0, yy1 - yy0); };
+  pan(0.24, 0.66, 1.48, 0.9); pan(0.24, 0.66, 0.8, 0.12);
+  const [kx, ky] = proj(0.66, 0.78, HALL), kr = 0.035 * F / (HALL - camZ); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(kx, ky, Math.max(1, kr), 0, Math.PI * 2); c.fill();
   for (let z = 1.6; z < HALL; z += 2.6) { if (z - camZ < NEAR + .3) continue; const [lx, ly] = proj(0, TOP - 0.02, z), r = 0.2 * F / (z - camZ);
     c.fillStyle = '#000'; c.beginPath(); c.ellipse(lx, ly, r, r * .42, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffff55'; c.beginPath(); c.ellipse(lx, ly, r * .8, r * .3, 0, 0, Math.PI * 2); c.fill(); }
 }
@@ -568,14 +604,17 @@ function drawScene(t, name) {
   hits = []; const chips = [];
   for (const e of list) {
     if (e.grit) {
-      const d = G.z - camZ, key = GRIT[name] ? name : 'idle', p = GRIT[key], im = gimg(key), sc = 0.6 * F / d / 176, [gx, gy] = proj(G.x, 0, G.z);
+      const M = META[STAGE] || GRIT, d = G.z - camZ, key = M[name] ? name : 'idle', p = M[key], im = gimg(key), sc = 0.6 * F / d / 176, [gx, gy] = proj(G.x, 0, G.z);
       c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(gx, gy, 62 * sc, 12 * sc, 0, 0, Math.PI * 2); c.fill();
       if (im.complete && im.naturalWidth) { const x = gx - p[2] * sc, y = gy - p[3] * sc, w = p[0] * sc, hh = p[1] * sc;
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, x, y, w, hh);
         hits.push({x, y, w, h: hh, grit: true}); }
       continue;
     }
-    const o = e.o, r = drawThing(o);
+    const o = e.o, near = o.z0 - camZ;
+    // furniture you are walking past fades out instead of filling the screen
+    c.globalAlpha = o.t === 'bb' || o.t === 'wall' ? 1 : Math.max(0.12, Math.min(1, (near - 0.25) / 0.9));
+    const r = drawThing(o); c.globalAlpha = 1;
     if (r && o.open) hits.push({...r, open: o.open});
     const zm = (o.z0 + o.z1) / 2;
     if (r && o.label && zm - camZ < 3.6 && zm - camZ > 0.7) chips.push({label: o.label, open: o.open, x: r.x + r.w / 2, y: r.y - 2});
@@ -625,13 +664,60 @@ function frame(now) {
 cv.addEventListener('click', ev => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else $(h.open).classList.add('on'); return; } }
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else { $(h.open).classList.add('on'); if (h.open === 'pHistory') { loadHistory(); showStage(); } } return; } }
 });
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
 function whichFloor() {}
+// ---------- growing up: every good day (habits average 60%+) is one step ----------
+async function growUp() {
+  const g = goals.grit || {xp: STAGE_XP.kid, upTo: null};          // everyone starts as the kid you know
+  const yest = new Date(); yest.setDate(yest.getDate() - 1);
+  const stop = g.upTo; let added = 0;
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i); const k = dayKey(d);
+    if (stop && k <= stop) break;
+    try { const r = await rpc('gl_get', {p_code: CODE, p_day: k}); const l = r && r.day && r.day.levels;
+      if (l && (l.food + l.water + l.move + l.sleep + l.mind) / 5 >= 60) added++; } catch (e) {}
+  }
+  const before = stageFor(g.xp); g.xp += added; g.upTo = dayKey(yest); goals.grit = g; saveGoals();
+  const now = goals.gritPreview || stageFor(g.xp);
+  await useStage(now);
+  if (added && stageFor(g.xp) !== before && typeof react === 'function') react('excited', 3);
+  showStage();
+}
+function showStage() {
+  const g = goals.grit || {xp: STAGE_XP.kid}, st = stageFor(g.xp), i = STAGES.indexOf(st), nx = STAGES[i + 1];
+  const el = $('stageInfo'); if (!el) return;
+  el.innerHTML = '<b>' + st[0].toUpperCase() + st.slice(1) + ' Grit</b> · ' + g.xp + ' good days' +
+    (nx ? '<div class="bar"><i style="width:' + Math.round(100 * (g.xp - STAGE_XP[st]) / (STAGE_XP[nx] - STAGE_XP[st])) + '%"></i></div><small>' + (STAGE_XP[nx] - g.xp) + ' more good days until he grows into a ' + nx + '</small>' : '<small>Fully grown!</small>');
+  $('stagePick').innerHTML = STAGES.map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-stage]'); if (!b) return;
+  const k = b.dataset.stage, real = stageFor((goals.grit || {xp: 5}).xp);
+  goals.gritPreview = k === real ? null : k; saveGoals(); await useStage(k); showStage(); });
+
+// ---------- history & streaks (last 14 days) ----------
+function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+async function loadHistory() {
+  const rows = $('histRows'); const days = [];
+  for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  let got = [];
+  try { got = await Promise.all(days.map(d => dayKey(d) === today() ? Promise.resolve({day}) : rpc('gl_get', {p_code: CODE, p_day: dayKey(d)}).catch(() => null))); } catch (e) {}
+  const lv = got.map((g, i) => (i === 0 ? levelsPct() : (g && g.day && g.day.levels) || null));
+  const good = l => l && ((l.food + l.water + l.move + l.sleep + l.mind) / 5) >= 60;
+  const streak = test => { let n = 0; for (let i = 0; i < lv.length; i++) { if (test(lv[i])) n++; else if (i === 0) continue; else break; } return n; };
+  $('streaks').innerHTML = [['Good days', streak(good)], ['💧 Water', streak(l => l && l.water >= 100)], ['📚 Mind', streak(l => l && l.mind >= 100)]]
+    .map(x => `<div><b>${x[1]}</b>${x[0]}</div>`).join('');
+  const dot = v => '<span class="dot ' + (v == null ? 'dn' : v >= 100 ? 'd1' : v >= 50 ? 'd5' : 'd0') + '"></span>';
+  rows.innerHTML = days.map((d, i) => { const l = lv[i];
+    const name = i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'});
+    return `<tr><td>${name}</td>${['food','water','move','sleep','mind'].map(k => `<td>${dot(l ? l[k] : null)}</td>`).join('')}</tr>`; }).join('');
+}
+document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
+
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 9;
+const APP_V = 10;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
@@ -661,6 +747,7 @@ async function boot() {
     const g = await rpc('gl_get', {p_code: CODE, p_day: today()});
     if (g) { if (g.goals && Object.keys(g.goals).length) goals = {...DEF_GOALS, ...g.goals}; if (g.day) day = {...day, ...g.day}; }
     render(); showTimer(); $('saveNote').textContent = 'Synced.'; takeParams();
+    growUp();
   } catch(e) { $('saveNote').textContent = "Can't reach the database right now — saving on this phone."; takeParams(); }
 }
 $('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(CODE || ''); $('copyCode').textContent = 'Copied'; } catch(e) { $('codeOut').select(); } };
