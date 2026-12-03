@@ -86,6 +86,8 @@ html.hallpage,html.hallpage body{overflow:hidden;overscroll-behavior:none;height
 .stagebox .today{margin-top:6px}.xplog{margin-top:4px;font-size:13px}.xplog span{display:inline-block;min-width:26px;margin-right:4px;padding:1px 4px;border-radius:6px;background:var(--line);text-align:center;font-weight:700}.xplog .up{background:#cdeccf;color:#1d5e2a}.xplog .dn{background:#f4cfc4;color:#8a2a12}
 .stagebox details{margin-top:6px}.stagebox summary{cursor:pointer;font-weight:700;font-size:13px}
 .famehd{font:600 17px Fredoka,sans-serif;margin:10px 0 6px}#fame{margin-bottom:12px}.fame1{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 10px;margin-bottom:6px}.fame1 img{width:54px;height:54px;object-fit:contain}.fame1 small{display:block;color:var(--soft)}
+.fame1.gone{filter:grayscale(.85);opacity:.85}
+.stagebox .warn{margin-top:6px;padding:6px 8px;border-radius:10px;background:#f4cfc4;color:#7a2410;font-weight:700;font-size:13px}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
@@ -269,6 +271,7 @@ function render() {
   const avg = (L.food + L.water + L.move + L.sleep + L.mind) / 5, h = d.getHours();
   let s = 'idle', msg = ['Doing alright', 'Keep it going and Grit perks up.'];
   if (h >= 23 || h < 7) { s = 'sleep'; msg = ['Asleep', 'Grit is resting. Log your sleep in the morning.']; }
+  else if (typeof sickNow === 'function' && sickNow()) { s = 'sick'; msg = ['Sick', 'Grit is ill from too many rough days. A 40% day helps him recover.']; }
   else if (L.food < .2 && h >= 11) { s = 'hungry'; msg = ['Hungry!', 'Grit could use a meal. Log some food.']; }
   else if (L.water < .2 && h >= 11) { s = 'thirsty'; msg = ['Thirsty', 'A glass of water would help.']; }
   else if (avg >= .75) { s = 'happy'; msg = ['So happy', 'Great day — Grit is thriving.']; }
@@ -449,7 +452,8 @@ const STAGE_XP = {hatchling: 0, baby: 2, kid: 5, teen: 12, adult: 25, elder: 50}
 const NEED = {hatchling: 6, baby: 10, kid: 16, teen: 22, adult: 28, elder: 38};      // 120 total ≈ 2 months of 60%+ days; elder full = retires
 // points for one finished day, from the average of the five habits
 function dayXP(avg) { if (avg == null) return -1; if (avg >= 80) return 3; if (avg >= 60) return 2; if (avg >= 40) return 1; if (avg >= 20) return 0; return -2; }
-const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks.';
+const SICK_AT = 5, DIE_AT = 7;    // days in a row of neglect (under 20%, or nothing logged)
+const XP_RULES = '80%+ day: +3 · 60%+: +2 · 40%+: +1 · 20%+: 0 · under 20%: −2 · nothing logged: −1. Points never drop below 0, and Grit never shrinks. Neglect (under 20% or nothing logged): 5 days in a row and he gets sick, 7 and he dies. One 40%+ day makes him well again.';
 let STAGE = 'kid', META = {kid: GRIT};
 const gpath = (st, n) => st === 'kid' ? 'grit/' + n + '.webp' : 'grit/' + st + '/' + n + '.webp';
 const gimg = n => img(gpath(STAGE, n));
@@ -727,6 +731,13 @@ async function growUp() {
     const avg = avgOf(l), xp = dayXP(avg);
     g.pts = Math.max(0, g.pts + xp); if (xp > 0) g.total = (g.total || 0) + xp;
     g.log = (g.log || []).concat([[k, xp]]).slice(-14);
+    g.neglect = (avg == null || avg < 20) ? (g.neglect || 0) + 1 : (avg >= 40 ? 0 : (g.neglect || 0));
+    if (g.neglect >= DIE_AT) {                                           // permadeath: remembered, then a new egg
+      goals.fame.push({name: gritName(g), born: g.born, died: k, stage: g.stage, total: g.total || 0});
+      events.push({die: gritName(g), stage: g.stage});
+      Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: [], neglect: 0});
+      continue;
+    }
     while (g.pts >= NEED[g.stage]) {
       g.pts -= NEED[g.stage];
       const i = STAGES.indexOf(g.stage);
@@ -747,12 +758,22 @@ async function growUp() {
 }
 function celebrate(ev) {
   const el = $('growMsg'); if (!el) return;
-  el.innerHTML = ev.retire
+  el.innerHTML = ev.die
+    ? '<div class="big">🕯️</div><h2>' + ev.die + ' passed away</h2><p>He went ' + DIE_AT + ' days without care and didn\'t make it. He\'s remembered in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
+    : ev.retire
     ? '<div class="big">🏆</div><h2>' + ev.retire + ' retired!</h2><p>He lived a full life and now hangs in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
     : '<div class="big">🎉</div><h2>Grit grew up!</h2><p>He is a <b>' + ev.grow + '</b> now. Keep the good days coming.</p>';
-  el.innerHTML += '<button class="primary" data-close>Yay</button>';
+  el.innerHTML += '<button class="primary" data-close>' + (ev.die ? 'Goodbye, ' + ev.die : 'Yay') + '</button>';
   $('pGrow').classList.add('on'); if (typeof react === 'function') react('excited', 3);
 }
+function healthLine(g, tAvg) {
+  const n = g.neglect || 0; if (!n) return '';
+  if (sickNow()) return '<div class="warn">🤒 Grit is sick (' + n + ' rough days in a row). ' + (DIE_AT - n) + ' more and he dies — get today to 40% and he recovers.</div>';
+  if (n >= 3) return '<div class="warn">😟 ' + n + ' rough days in a row. At ' + SICK_AT + ' he gets sick.</div>';
+  return '';
+}
+// sick from the neglect streak — a 40%+ day today already starts making him better
+function sickNow() { const g = goals.grit; if (!g || (g.neglect || 0) < SICK_AT) return false; const a = avgOf(levelsPct()); return !(a >= 40); }
 function showStage() {
   const g = gritState(), st = g.stage, i = STAGES.indexOf(st), nx = STAGES[i + 1], need = NEED[st];
   const el = $('stageInfo'); if (!el) return;
@@ -762,12 +783,15 @@ function showStage() {
     '<div class="bar"><i style="width:' + Math.round(100 * g.pts / need) + '%"></i></div>' +
     '<small>' + g.pts + ' / ' + need + ' XP — ' + (nx ? (need - g.pts) + ' more to grow into a ' + nx : (need - g.pts) + ' more until he retires to the Hall of Fame') + '</small>' +
     '<div class="today">Today so far: <b>' + (tXP > 0 ? '+' : '') + tXP + ' XP</b> <small>(counts at midnight)</small></div>' +
+    healthLine(g, tAvg) +
     (recent ? '<div class="xplog">Last days: ' + recent + '</div>' : '') +
     '<details><summary>How XP works</summary><small>' + XP_RULES + '</small></details>';
   $('stagePick').innerHTML = STAGES.map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
   const f = goals.fame || [], fe = $('fame');
-  if (fe) fe.innerHTML = f.length ? f.slice().reverse().map(r => '<div class="fame1"><img src="grit/elder/wave.webp" alt=""><div><b>' + r.name + '</b><small>' + r.born + ' → ' + r.retired + ' · ' + r.total + ' XP earned</small></div></div>').join('')
-    : '<small>No one yet. Raise Grit all the way past elder and he retires here.</small>';
+  if (fe) fe.innerHTML = f.length ? f.slice().reverse().map(r => r.died
+      ? '<div class="fame1 gone"><img src="' + gpath(r.stage || 'kid', 'sleep') + '" alt=""><div><b>🕯️ ' + r.name + '</b><small>In memory · ' + r.stage + ' · ' + r.born + ' → ' + r.died + ' · ' + r.total + ' XP</small></div></div>'
+      : '<div class="fame1"><img src="grit/elder/wave.webp" alt=""><div><b>🏆 ' + r.name + '</b><small>Retired · ' + r.born + ' → ' + r.retired + ' · ' + r.total + ' XP earned</small></div></div>').join('')
+    : '<small>No one yet. Grits who retire after elder (or pass away) are remembered here.</small>';
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-stage]'); if (!b) return;
   const k = b.dataset.stage, real = gritState().stage;
@@ -793,7 +817,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 17;
+const APP_V = 18;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
