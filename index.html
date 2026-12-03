@@ -67,8 +67,9 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .hdr h1{font-size:26px}
 .gear{min-height:40px;width:40px;padding:0;border-radius:50%;font-size:18px;flex:none;align-self:center}.hdr .mood2{margin:0;text-align:right;font-size:13px;max-width:55%}.hdr .mood2 b{display:block;font-size:16px;margin:0}
 .hall{max-width:560px;margin:0 auto;position:relative}
-.stage{position:sticky;top:var(--hdr,64px);height:calc(100svh - var(--hdr,64px));overflow:hidden;background:#2b1a0d}
-#cv{width:100%;height:100%;display:block;touch-action:pan-y;cursor:pointer}
+html.hallpage,html.hallpage body{overflow:hidden;overscroll-behavior:none;height:100%}
+.stage{position:relative;height:calc(100svh - var(--hdr,64px));overflow:hidden;background:#2b1a0d;touch-action:none}
+#cv{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #chips .spot{transform:translate(-50%,-100%);animation:none}
 .scrollhint{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;text-shadow:0 1px 2px #000;margin:0;pointer-events:none;transition:opacity .6s}
 .floor{position:relative;border-bottom:8px solid #550000}
@@ -99,7 +100,7 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
   <div class="stage" id="stage">
     <canvas id="cv" width="260" height="460" aria-label="Grit's hallway"></canvas>
     <div id="chips"></div>
-    <p class="hint scrollhint" id="scrollHint">Scroll to walk down the hall · tap Grit or any room</p>
+    <p class="hint scrollhint" id="scrollHint">Swipe up to walk down the hall · tap Grit or any room</p>
   </div>
 </main>
 
@@ -519,13 +520,23 @@ function size() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); CX = W / 2; CY = Math.round(H * 0.42); F = 132;
   document.documentElement.style.setProperty('--hdr', document.querySelector('.hdr').offsetHeight + 'px');
 }
-function hallHeight() { $('hall').style.height = (innerHeight + HALL * 120) + 'px'; }
-function onScroll() {
-  const el = $('hall'), top = el.getBoundingClientRect().top, max = el.offsetHeight - innerHeight;
-  camGoal = Math.max(0, Math.min(1, -top / Math.max(1, max))) * (HALL - 3.3);
-  $('scrollHint').style.opacity = camGoal > .25 ? 0 : 1;
-}
-addEventListener('scroll', onScroll, {passive: true});
+// The page itself never scrolls: swiping (or a mouse wheel) on the hall walks the camera,
+// so the room always fills the screen.
+document.documentElement.classList.add('hallpage');
+let camT = 0, dragY = null, dragV = 0, dragMoved = 0, lastY = 0, lastT = 0;
+const CAM_SPAN = () => (HALL - 3.3);
+function hallHeight() {}
+function onScroll() { camT = Math.max(0, Math.min(1, camT)); camGoal = camT * CAM_SPAN(); $('scrollHint').style.opacity = camGoal > .25 ? 0 : 1; }
+function stepCam(dy) { camT += dy / (innerHeight * 3.5); onScroll(); }
+const stageEl = $('stage');
+stageEl.addEventListener('pointerdown', e => { dragY = lastY = e.clientY; lastT = performance.now(); dragV = 0; dragMoved = 0; });
+addEventListener('pointermove', e => { if (dragY == null) return; const dy = lastY - e.clientY, now = performance.now();
+  dragMoved += Math.abs(dy); dragV = dy / Math.max(1, now - lastT); lastY = e.clientY; lastT = now; stepCam(dy); });
+addEventListener('pointerup', () => { if (dragY == null) return; dragY = null;
+  let v = dragV * 16; (function fling() { if (Math.abs(v) < 0.4 || dragY != null) return; stepCam(v); v *= 0.9; requestAnimationFrame(fling); })(); });
+addEventListener('pointercancel', () => { dragY = null; });
+stageEl.addEventListener('click', e => { if (dragMoved > 10) { e.stopPropagation(); e.preventDefault(); } }, true);  // a swipe is not a tap
+stageEl.addEventListener('wheel', e => { e.preventDefault(); stepCam(e.deltaY); }, {passive: false});
 addEventListener('resize', () => { size(); hallHeight(); onScroll(); });
 function poly(pts, fill) { c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); }
 function outline(pts) { c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke(); }
@@ -782,7 +793,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 15;
+const APP_V = 16;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
