@@ -448,7 +448,7 @@ const THINGS = [
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
 let W = 260, H = 460, CX = 130, CY = 190, F = 130;
 let camZ = 0, camGoal = 0;
-const G = {x: 0, z: 1.8, face: 0, tx: 0, tz: 1.8, wait: 3, step: 0, stepT: 0, turnT: 0, react: null, reactT: 0};
+const G = {awakeT: 0, x: 0, z: 1.8, face: 0, tx: 0, tz: 1.8, wait: 3, step: 0, stepT: 0, turnT: 0, react: null, reactT: 0};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const proj = (x, y, z) => { const d = z - camZ; return [CX + x * F / d, CY + (EYE - y) * F / d]; };   // y = height above the floor
 function dirFor(dx, dz) { return (Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8; }        // 0 = toward you
@@ -586,8 +586,16 @@ function frame(now) {
   if (G.reactT > 0) { G.reactT -= dt; if (G.reactT <= 0) G.react = null; }
   // Grit hangs out a couple of steps ahead of you and only walks when you move away from him
   const lo = camZ + 1.15, hi = camZ + 2.3;
-  if (G.tz < lo - .15 || G.tz > hi + .15) { G.tz = Math.min(HALL - .7, Math.max(lo, Math.min(hi, G.z < lo ? lo + .3 : hi - .3))); G.tx = Math.max(-.35, Math.min(.35, G.x + (Math.random() - .5) * .3)); }
-  const asleep = MOOD === 'sleep' && !G.react;
+  if (G.awakeT > 0) G.awakeT -= dt;
+  // asleep: he stays curled up where he is until you tap him
+  const sleeping = MOOD === 'sleep' && G.awakeT <= 0 && !G.react;
+  if (sleeping) {
+    // his bed is in the bedroom; if you weren't looking when he dozed off, that's where he is
+    if (!G.inBed && (G.z - camZ < 0.6 || G.z - camZ > 4.5 || !G.seen)) { G.x = 0.12; G.z = 8.75; G.face = 0; }
+    G.inBed = true; G.tx = G.x; G.tz = G.z;
+  } else G.inBed = false;
+  if (!sleeping && (G.tz < lo - .15 || G.tz > hi + .15)) { G.tz = Math.min(HALL - .7, Math.max(lo, Math.min(hi, G.z < lo ? lo + .3 : hi - .3))); G.tx = Math.max(-.35, Math.min(.35, G.x + (Math.random() - .5) * .3)); }
+  const asleep = sleeping;
   let name;
   const dx = G.tx - G.x, dz = G.tz - G.z, dist = Math.hypot(dx, dz);
   if (dist > 0.03) {
@@ -595,19 +603,19 @@ function frame(now) {
     if (G.face !== want) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, want); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
     else { const k = Math.min(1, 1.0 * dt / dist); G.x += dx * k; G.z += dz * k;
       G.stepT -= dt; if (G.stepT <= 0) { G.step = (G.step + 1) % 4; G.stepT = 0.17; } name = 'walk' + DIRS[G.face] + G.step; }
-  } else if (G.face !== 0) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, 0); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
+  } else if (G.face !== 0 && !asleep) { G.turnT -= dt; if (G.turnT <= 0) { G.face = turnToward(G.face, 0); G.turnT = 0.11; } name = 'walk' + DIRS[G.face] + '0'; }
   else {
-    name = asleep ? 'sleep' : moodFrame(t); G.wait -= dt;
+    name = asleep ? 'sleep' : (MOOD === 'sleep' && !G.react ? 'tired' : moodFrame(t)); G.wait -= dt;
     // now and then a little stroll, never far
     if (G.wait <= 0 && !asleep && !G.react) { G.tx = Math.max(-.35, Math.min(.35, G.x + (Math.random() - .5) * .6)); G.tz = Math.max(lo, Math.min(hi, G.z + (Math.random() - .5) * .5)); G.wait = 4 + Math.random() * 4; }
   }
-  drawScene(t, name);
+  drawScene(t, name); G.seen = true;
   if (!reduce) requestAnimationFrame(frame);
 }
 cv.addEventListener('click', ev => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) react(Math.random() < .5 ? 'wave' : 'excited', 1.6); else $(h.open).classList.add('on'); return; } }
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else $(h.open).classList.add('on'); return; } }
 });
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
