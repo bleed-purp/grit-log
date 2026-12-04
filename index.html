@@ -114,6 +114,13 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
 .panel.comp .jent{background:rgba(255,253,246,.85);border:1px solid #e7dcc4}
 .panel.comp .jent p{font:18px 'Patrick Hand','Comic Sans MS',Nunito,cursive;line-height:26px}
 .panel.comp #jList{padding-bottom:24px}
+.bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.bk{position:relative;border-radius:16px;padding:12px 12px 10px;min-height:118px;border:2px solid #3b1f0e;box-shadow:0 3px 0 #3b1f0e;text-align:left;display:flex;flex-direction:column;justify-content:space-between;font:inherit;color:#fff;cursor:pointer}
+.bk.tv{background:linear-gradient(160deg,#4d7fd6,#2f4f9a)}.bk.movie{background:linear-gradient(160deg,#d9534f,#8e2b2b)}.bk.game{background:linear-gradient(160deg,#3fae6a,#1f6b40)}
+.bk .ic{font-size:30px;line-height:1}.bk b{font:600 17px Fredoka,sans-serif;margin-top:6px;word-break:break-word}
+.bk .st{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 8px;align-self:flex-start}
+.bk.done{opacity:.55}.bk.done b{text-decoration:line-through}.bk.now{outline:3px solid #ffd24a;outline-offset:2px}
+.bk .rm{position:absolute;top:4px;right:6px;min-height:26px;padding:0 6px;background:none;border:0;box-shadow:none;color:#fff;font-size:16px;opacity:.7}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
@@ -180,6 +187,18 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
     <button class="main" id="jSave" style="flex:1">Save entry</button></div>
   <p class="hint">Journal entries stay private on this phone.</p>
   <div id="jList"></div>
+</div></div>
+
+<div class="sheet" id="pBacklog" role="dialog" aria-modal="true" aria-label="Backlog"><div class="panel">
+  <div class="top"><h2>Backlog</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="seg" id="bkFilter" role="tablist">
+    <button data-bk="all" aria-pressed="true">All</button><button data-bk="tv" aria-pressed="false">📺 TV</button><button data-bk="movie" aria-pressed="false">🎬 Movies</button><button data-bk="game" aria-pressed="false">🎮 Games</button>
+  </div>
+  <div class="row" style="margin-top:10px"><input id="bkTitle" placeholder="Add a show, movie or game…" maxlength="60">
+    <select id="bkType" style="flex:none;width:auto"><option value="tv">📺 TV</option><option value="movie">🎬 Movie</option><option value="game">🎮 Game</option></select></div>
+  <button class="main" id="bkAdd" style="width:100%;margin-top:8px">Add to backlog</button>
+  <p class="hint">Tap a tile to move it along: up next → watching/playing → done.</p>
+  <div class="bkgrid" id="bkGrid"></div>
 </div></div>
 
 <div class="sheet" id="pSleep" role="dialog" aria-modal="true" aria-label="Sleep"><div class="panel">
@@ -411,6 +430,30 @@ $('jList').addEventListener('click', async e => { const b = e.target.closest('[d
   try { await jReq((await jStore('readwrite')).delete(+b.dataset.jdel)); } catch (err) {} jRender(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-open="pJournal"]')) jRender(); }, true);
 
+// ---------- backlog: shows, movies and games to get to (kept with your goals so it syncs) ----------
+let bkF = 'all';
+const BK_IC = {tv: '📺', movie: '🎬', game: '🎮'}, BK_ST = ['up next', 'watching', 'done'];
+const bkStatus = it => it.st === 1 ? (it.type === 'game' ? 'playing' : 'watching') : BK_ST[it.st || 0];
+function bkRender() {
+  const list = (goals.backlog || []).filter(it => bkF === 'all' || it.type === bkF)
+    .sort((a, b) => ((a.st === 1 ? -1 : a.st === 2 ? 1 : 0) - (b.st === 1 ? -1 : b.st === 2 ? 1 : 0)) || b.id - a.id);
+  $('bkGrid').innerHTML = list.map(it => '<button class="bk ' + it.type + (it.st === 1 ? ' now' : it.st === 2 ? ' done' : '') + '" data-bkid="' + it.id + '"><span class="ic">' + BK_IC[it.type] + '</span><b>' +
+    it.t.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])) + '</b><span class="st">' + bkStatus(it) + '</span><span class="rm" data-bkrm="' + it.id + '" role="button" aria-label="Remove">×</span></button>').join('')
+    || '<p class="hint">Nothing here yet.</p>';
+  document.querySelectorAll('#bkFilter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bk === bkF));
+}
+$('bkFilter').onclick = e => { const b = e.target.closest('[data-bk]'); if (!b) return; bkF = b.dataset.bk; if (bkF !== 'all') $('bkType').value = bkF; bkRender(); };
+$('bkAdd').onclick = () => { const t = $('bkTitle').value.trim(); if (!t) { $('bkTitle').focus(); return; }
+  goals.backlog = (goals.backlog || []).concat([{id: Date.now(), t, type: $('bkType').value, st: 0}]); $('bkTitle').value = ''; saveGoals(); bkRender(); };
+$('bkTitle').addEventListener('keydown', e => { if (e.key === 'Enter') $('bkAdd').click(); });
+$('bkGrid').onclick = e => {
+  const rm = e.target.closest('[data-bkrm]');
+  if (rm) { if (confirm('Remove this from your backlog?')) { goals.backlog = goals.backlog.filter(x => x.id !== +rm.dataset.bkrm); saveGoals(); bkRender(); } return; }
+  const b = e.target.closest('[data-bkid]'); if (!b) return; const it = goals.backlog.find(x => x.id === +b.dataset.bkid); if (!it) return;
+  it.st = ((it.st || 0) + 1) % 3; if (it.st === 2) react('excited', 1.5); saveGoals(); bkRender();
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-open="pBacklog"]')) bkRender(); }, true);
+
 // open / close the room panels
 function closeSheets() { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); stopScan(); }
 document.addEventListener('click', e => {
@@ -554,7 +597,7 @@ async function useStage(st) {
   STAGE = st; Object.keys(META[st]).forEach(n => img(gpath(st, n)));
 }
 function stageFor(xp) { let s = 'hatchling'; for (const k of STAGES) if (xp >= STAGE_XP[k]) s = k; return s; }
-const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "notebook", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
+const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "notebook", "tv", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
@@ -587,7 +630,8 @@ const THINGS = [
   {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#6e3f16', topC: '#9c5f2a', open: 'pMind', label: '📚 Mind'},
   {t: 'box',  k: 'armchair',   side: 1,  z0: 5.6, z1: 6.5, dep: 0.6, h: 0.8, sideC: null, topC: null, open: 'pMind'},
   {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.05, z1: 7.05, x: 1.12, w: 0.3, h: 1.35},
-  {t: 'wall', k: 'clock',      side: -1, z0: 6.95, z1: 7.25, up: 1.6, h: 0.3},
+  {t: 'box',  k: 'tv',         side: -1, z0: 6.45, z1: 7.3, dep: 0.45, h: 0.8, sideC: '#553300', topC: '#8a5a2b', open: 'pBacklog', label: '📺 Backlog'},
+  {t: 'wall', k: 'clock',      side: -1, z0: 6.7, z1: 7.0, up: 1.45, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
   {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#3333aa', topC: '#3d6fc4', open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.1, z1: 8.6, up: 0.95, h: 0.62, open: 'pGoals', label: '🎯 Goals'},
@@ -922,7 +966,7 @@ function frame(now) {
 cv.addEventListener('click', ev => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else { $(h.open).classList.add('on'); if (h.open === 'pHistory') { loadHistory(); showStage(); } if (h.open === 'pJournal') jRender(); } return; } }
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else { $(h.open).classList.add('on'); if (h.open === 'pHistory') { loadHistory(); showStage(); } if (h.open === 'pJournal') jRender(); if (h.open === 'pBacklog') bkRender(); } return; } }
 });
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
@@ -1055,7 +1099,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 32;
+const APP_V = 33;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
