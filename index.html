@@ -290,7 +290,8 @@ function render() {
   $('shelf').innerHTML = M.map(m => `<div class="meter"><div class="jar"><i style="height:${Math.round(m[1] * 100)}%;background:${m[2]}"></i></div>${m[0]}<small>${esc(m[3])}</small></div>`).join('');
   const avg = (L.food + L.water + L.move + L.sleep + L.mind) / 5, h = d.getHours();
   let s = 'idle', msg = ['Doing alright', 'Keep it going and Grit perks up.'];
-  if (h >= 23 || h < 7) { s = 'sleep'; msg = ['Asleep', 'Grit is resting. Log your sleep in the morning.']; }
+  if (typeof STAGE !== 'undefined' && STAGE === 'egg') { s = 'idle'; msg = ['An egg 🥚', 'Grit is still in his egg. Tap it — something is moving in there.']; }
+  else if (h >= 23 || h < 7) { s = 'sleep'; msg = ['Asleep', 'Grit is resting. Log your sleep in the morning.']; }
   else if (typeof sickNow === 'function' && sickNow()) { s = 'sick'; msg = ['Sick', 'Grit is ill from too many rough days. Good days slowly bring him back.']; }
   else if (L.food < .2 && h >= 11) { s = 'hungry'; msg = ['Hungry!', 'Grit could use a meal. Log some food.']; }
   else if (L.water < .2 && h >= 11) { s = 'thirsty'; msg = ['Thirsty', 'A glass of water would help.']; }
@@ -504,7 +505,7 @@ const THINGS = [
   {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.08, w: 0.34, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
   {t: 'box',  k: 'desk',       side: 1,  z0: 0.95, z1: 1.85, dep: 0.48, h: 0.78, sideC: null, topC: '#888888', open: 'pSync', label: '⌚ Watch'},
-  {t: 'wall', k: 'trophies',   side: 1,  z0: 2.05, z1: 2.65, up: 1.15, h: 0.4, tilt: 0.25, open: 'pHistory', label: '🏆 History'},
+  {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
   {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 4.85, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
@@ -583,10 +584,45 @@ function onPlane(im, x, side, z0, z1, yb, yt) {
     c.drawImage(im, f0 * n, 0, Math.max(1, (f1 - f0) * n), im.naturalHeight, Math.min(xa, xb), yt2, Math.abs(xb - xa) + 0.35, yb2 - yt2);
   }
 }
+// ---------- Hall of Fame board on the wall: one slot per past Grit ----------
+let fameCv = null, fameKey = '';
+function fameBoard() {
+  const f = (goals.fame || []).slice(-6), key = JSON.stringify(f.map(r => [r.name, !!r.died]));
+  if (fameCv && key === fameKey) return fameCv; fameKey = key;
+  const cw = 360, ch = 240; fameCv = fameCv || document.createElement('canvas'); fameCv.width = cw; fameCv.height = ch;
+  const x = fameCv.getContext('2d'); x.clearRect(0, 0, cw, ch);
+  const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
+  rr(4, 4, cw - 8, ch - 8, 14); x.fillStyle = '#5e3a1c'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#1a120c'; x.stroke();
+  rr(14, 14, cw - 28, ch - 28, 9); x.fillStyle = '#7a4c25'; x.fill();
+  rr(cw / 2 - 92, 20, 184, 36, 8); x.fillStyle = '#e8b84a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#1a120c'; x.stroke();
+  x.fillStyle = '#3b1f0e'; x.font = '800 21px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HALL OF FAME', cw / 2, 39);
+  [138, 218].forEach(y => { x.fillStyle = '#aa5500'; x.fillRect(24, y, cw - 48, 9); x.strokeStyle = '#1a120c'; x.lineWidth = 3; x.strokeRect(24, y, cw - 48, 9); });
+  for (let i = 0; i < 6; i++) {
+    const cx = 72 + (i % 3) * 108, by = i < 3 ? 136 : 216, r = f[i];
+    x.lineWidth = 3; x.strokeStyle = '#1a120c';
+    if (!r) { x.setLineDash([6, 6]); x.strokeStyle = 'rgba(255,230,190,.4)'; rr(cx - 22, by - 62, 44, 58, 8); x.stroke(); x.setLineDash([]); continue; }
+    if (r.died) {
+      x.beginPath(); x.moveTo(cx - 20, by); x.lineTo(cx - 20, by - 40); x.arc(cx, by - 40, 20, Math.PI, 0); x.lineTo(cx + 20, by); x.closePath();
+      x.fillStyle = '#a8a8a8'; x.fill(); x.stroke();
+      x.fillStyle = '#555'; x.font = '800 13px Nunito, sans-serif'; x.fillText('RIP', cx, by - 36);
+      x.fillStyle = '#fff6d8'; x.fillRect(cx + 22, by - 18, 7, 18); x.strokeRect(cx + 22, by - 18, 7, 18);
+      x.fillStyle = '#ffaa00'; x.beginPath(); x.ellipse(cx + 25.5, by - 23, 3.5, 6, 0, 0, Math.PI * 2); x.fill();
+    } else {
+      x.fillStyle = '#ffcc33';
+      x.beginPath(); x.moveTo(cx - 20, by - 62); x.lineTo(cx + 20, by - 62); x.quadraticCurveTo(cx + 20, by - 30, cx, by - 28); x.quadraticCurveTo(cx - 20, by - 30, cx - 20, by - 62); x.closePath(); x.fill(); x.stroke();
+      x.beginPath(); x.arc(cx - 20, by - 50, 8, Math.PI * .5, Math.PI * 1.5); x.stroke(); x.beginPath(); x.arc(cx + 20, by - 50, 8, -Math.PI * .5, Math.PI * .5); x.stroke();
+      x.fillRect(cx - 4, by - 28, 8, 12); x.strokeRect(cx - 4, by - 28, 8, 12);
+      x.fillStyle = '#5e3a1c'; x.fillRect(cx - 16, by - 16, 32, 16); x.strokeRect(cx - 16, by - 16, 32, 16);
+      x.fillStyle = '#fff3c0'; x.beginPath(); x.ellipse(cx - 8, by - 52, 3, 7, 0.3, 0, Math.PI * 2); x.fill();
+    }
+    x.fillStyle = '#fff3dc'; x.font = '800 12px Nunito, sans-serif'; x.fillText(r.name, cx, by - 72);
+  }
+  return fameCv;
+}
 // an image on any upright plane from (xa, za) to (xb, zb): used for the panels angled toward you
 function onSlant(im, xa, za, xb, zb, yb, yt) {
-  if (!im.complete || !im.naturalWidth) return;
-  const n = im.naturalWidth, sa = proj(xa, yt, Math.max(za, camZ + NEAR))[0], sb = proj(xb, yt, Math.max(zb, camZ + NEAR))[0];
+  const isCv = im instanceof HTMLCanvasElement; if (!isCv && (!im.complete || !im.naturalWidth)) return;
+  const n = im.naturalWidth || im.width, nh = im.naturalHeight || im.height, sa = proj(xa, yt, Math.max(za, camZ + NEAR))[0], sb = proj(xb, yt, Math.max(zb, camZ + NEAR))[0];
   if (sa > sb) { [xa, za, xb, zb] = [xb, zb, xa, za]; }                       // left edge of the picture = left on screen
   const cols = Math.max(2, Math.min(n, Math.ceil(Math.abs(sb - sa) * DPR / 1.5)));
   for (let i = 0; i < cols; i++) {
@@ -594,7 +630,7 @@ function onSlant(im, xa, za, xb, zb, yb, yt) {
     const x0 = xa + (xb - xa) * f0, z0 = za + (zb - za) * f0, x1 = xa + (xb - xa) * f1, z1 = za + (zb - za) * f1, xm = xa + (xb - xa) * fm, zm = za + (zb - za) * fm;
     if (Math.min(z0, z1) - camZ < NEAR) continue;
     const [p0] = proj(x0, yt, z0), [p1] = proj(x1, yt, z1), [, yt2] = proj(xm, yt, zm), [, yb2] = proj(xm, yb, zm);
-    c.drawImage(im, f0 * n, 0, Math.max(1, (f1 - f0) * n), im.naturalHeight, Math.min(p0, p1), yt2, Math.abs(p1 - p0) + 0.35, yb2 - yt2);
+    c.drawImage(im, f0 * n, 0, Math.max(1, (f1 - f0) * n), nh, Math.min(p0, p1), yt2, Math.abs(p1 - p0) + 0.35, yb2 - yt2);
   }
 }
 function drawHall(night) {
@@ -656,7 +692,7 @@ function drawThing(o) {
     return bounds([proj(wx(za), o.up + .35, za), proj(wx(o.z1, .16), o.up, o.z1), proj(wx(o.z1), o.up + .35, o.z1)]);
   }
   if (o.t === 'wall') {
-    if (o.tilt) { onSlant(img(BB[o.k]), wx(o.z0, .01), o.z0, wx(o.z1, .01), o.z1, o.up, o.up + o.h);
+    if (o.tilt) { onSlant(o.k === 'fame' ? fameBoard() : img(BB[o.k]), wx(o.z0, .01), o.z0, wx(o.z1, .01), o.z1, o.up, o.up + o.h);
       return bounds([proj(wx(o.z0), o.up + o.h, o.z0), proj(wx(o.z1), o.up, o.z1), proj(wx(o.z1), o.up + o.h, o.z1)]); }
     onPlane(img(BB[o.k]), xw - sd * 0.01, sd, o.z0, o.z1, o.up, o.up + o.h);
     return bounds([proj(xw, o.up + o.h, o.z0), proj(xw, o.up, o.z1)]); }
@@ -687,7 +723,10 @@ function drawScene(t, name) {
       const M = META[STAGE] || GRIT, d = G.z - camZ, key = M[name] ? name : 'idle', p = M[key], im = gimg(key), sc = 0.6 * F / d / 176, [gx, gy] = proj(G.x, 0, G.z);
       c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(gx, gy, 62 * sc, 12 * sc, 0, 0, Math.PI * 2); c.fill();
       if (im.complete && im.naturalWidth) { const x = gx - p[2] * sc, y = gy - p[3] * sc, w = p[0] * sc, hh = p[1] * sc;
-        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, x, y, w, hh);
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        if (STAGE === 'egg') { const a = G.react ? 0.2 * Math.sin(t * 16) : 0.05 * Math.sin(t * 2.2) * (Math.sin(t * 0.7) > .3 ? 1 : 0);
+          c.save(); c.translate(gx, gy); c.rotate(a); c.drawImage(im, -p[2] * sc, -p[3] * sc, w, hh); c.restore(); }
+        else c.drawImage(im, x, y, w, hh);
         hits.push({x, y, w, h: hh, grit: true}); }
       continue;
     }
@@ -713,6 +752,10 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000), t = now / 1000; last = now;
   camZ += (camGoal - camZ) * Math.min(1, dt * 5);
   if (G.reactT > 0) { G.reactT -= dt; if (G.reactT <= 0) G.react = null; }
+  if (STAGE === 'egg') {                                   // the egg sits on the rug near the start and just wobbles
+    G.task = null; G.x = 0; G.z = 1.8; G.tx = 0; G.tz = 1.8; G.face = 0;
+    drawScene(t, 'idle'); G.seen = true; if (!reduce) requestAnimationFrame(frame); return;
+  }
   // Grit hangs out a couple of steps ahead of you and only walks when you move away from him
   const lo = camZ + 1.15, hi = camZ + 2.3;
   if (G.awakeT > 0) G.awakeT -= dt;
@@ -760,10 +803,12 @@ function gritState() {
   let g = goals.grit;
   if (!g || g.stage == null) {                                       // move an old save (total good days) over
     const old = g && typeof g.xp === 'number' ? g.xp : STAGE_XP.kid;
-    g = {stage: stageFor(old), pts: 0, gen: 1, born: today(), upTo: g && g.upTo || null, total: 0, log: []};
+    g = {stage: 'egg', pts: 0, gen: 1, born: today(), upTo: g && g.upTo || null, total: 0, log: [], v: 2};
     goals.grit = g;
   }
   if (!goals.fame) goals.fame = [];
+  // v2: every Grit starts as an egg on day one (a Grit born today with nothing earned yet starts over as an egg)
+  if (!g.v) { if (g.born === today() && !(g.total > 0) && !(g.log || []).length) { g.stage = 'egg'; g.pts = 0; } g.v = 2; }
   return g;
 }
 const gritName = g => 'Grit' + (g.gen > 1 ? ' ' + (ROMAN[g.gen] || g.gen) : '');
@@ -776,6 +821,8 @@ async function growUp() {
   for (let i = 1; i <= 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); const k = dayKey(d); if (k <= first) break; todo.unshift(k); }
   const events = [];
   for (const k of todo) {
+    // an egg sits through one full day, then hatches at midnight (egg days earn no XP and cost no health)
+    if (g.stage === 'egg') { if (k > g.born) { g.stage = 'hatchling'; g.pts = 0; events.push({hatch: gritName(g)}); } continue; }
     let l = null; try { const r = await rpc('gl_get', {p_code: CODE, p_day: k}); l = r && r.day && r.day.levels; } catch (e) { return; }  // offline: try later
     const avg = avgOf(l), xp = dayXP(avg);
     g.pts = Math.max(0, g.pts + xp); if (xp > 0) g.total = (g.total || 0) + xp;
@@ -787,7 +834,7 @@ async function growUp() {
     if (g.health <= 0) {                                           // permadeath: remembered, then a new egg
       goals.fame.push({name: gritName(g), born: g.born, died: k, stage: g.stage, total: g.total || 0});
       events.push({die: gritName(g), stage: g.stage});
-      Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: [], neglect: 0, health: 100, sick: false});
+      Object.assign(g, {stage: 'egg', pts: 0, gen: (g.gen || 1) + 1, born: today(), total: 0, log: [], neglect: 0, health: 100, sick: false, v: 2});
       continue;
     }
     while (g.pts >= NEED[g.stage]) {
@@ -797,7 +844,7 @@ async function growUp() {
       else {                                                            // retirement
         goals.fame.push({name: gritName(g), born: g.born, retired: k, total: g.total || 0});
         events.push({retire: gritName(g)});
-        Object.assign(g, {stage: 'hatchling', pts: 0, gen: (g.gen || 1) + 1, born: k, total: 0, log: []});
+        Object.assign(g, {stage: 'egg', pts: 0, gen: (g.gen || 1) + 1, born: today(), total: 0, log: [], v: 2});
         break;
       }
     }
@@ -810,10 +857,12 @@ async function growUp() {
 }
 function celebrate(ev) {
   const el = $('growMsg'); if (!el) return;
-  el.innerHTML = ev.die
-    ? '<div class="big">🕯️</div><h2>' + ev.die + ' passed away</h2><p>His health ran out after too many rough days. He\'s remembered in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
+  el.innerHTML = ev.hatch
+    ? '<div class="big">🐣</div><h2>' + ev.hatch + ' hatched!</h2><p>Your egg cracked open overnight. Take care of him — every good day helps him grow.</p>'
+    : ev.die
+    ? '<div class="big">🕯️</div><h2>' + ev.die + ' passed away</h2><p>His health ran out after too many rough days. He\'s remembered in the Hall of Fame. A new egg appeared — ' + gritName(goals.grit) + ' hatches at midnight.</p>'
     : ev.retire
-    ? '<div class="big">🏆</div><h2>' + ev.retire + ' retired!</h2><p>He lived a full life and now hangs in the Hall of Fame. A new egg just hatched — meet ' + gritName(goals.grit) + '.</p>'
+    ? '<div class="big">🏆</div><h2>' + ev.retire + ' retired!</h2><p>He lived a full life and now hangs in the Hall of Fame. A new egg appeared — ' + gritName(goals.grit) + ' hatches at midnight.</p>'
     : '<div class="big">🎉</div><h2>Grit grew up!</h2><p>He is a <b>' + ev.grow + '</b> now. Keep the good days coming.</p>';
   el.innerHTML += '<button class="primary" data-close>' + (ev.die ? 'Goodbye, ' + ev.die : 'Yay') + '</button>';
   $('pGrow').classList.add('on'); if (typeof react === 'function') react('excited', 3);
@@ -827,9 +876,19 @@ function healthLine(g, tAvg) {
   return '<div class="hp">❤️ Health <b>' + h + '</b>/100 <small>(today so far: ' + (st > 0 ? '+' : '') + st + ')</small><div class="bar"><i style="width:' + h + '%;background:' + col + '"></i></div></div>' + note;
 }
 function sickNow() { const g = goals.grit; return !!(g && g.sick); }
+function renderFame() {
+  const f = goals.fame || [], fe = $('fame');
+  if (fe) fe.innerHTML = f.length ? f.slice().reverse().map(r => r.died
+      ? '<div class="fame1 gone"><img src="' + gpath(r.stage || 'kid', 'sleep') + '" alt=""><div><b>🕯️ ' + r.name + '</b><small>In memory · ' + r.stage + ' · ' + r.born + ' → ' + r.died + ' · ' + r.total + ' XP</small></div></div>'
+      : '<div class="fame1"><img src="grit/elder/wave.webp" alt=""><div><b>🏆 ' + r.name + '</b><small>Retired · ' + r.born + ' → ' + r.retired + ' · ' + r.total + ' XP earned</small></div></div>').join('')
+    : '<small>No one yet. Grits who retire after elder (or pass away) are remembered here.</small>';
+}
 function showStage() {
   const g = gritState(), st = g.stage, i = STAGES.indexOf(st), nx = STAGES[i + 1], need = NEED[st];
   const el = $('stageInfo'); if (!el) return;
+  if (st === 'egg') { el.innerHTML = '<b>' + gritName(g) + ' · Egg 🥚</b><small>He hatches after his first full day. XP and health start counting once he\'s out.</small>';
+    $('stagePick').innerHTML = ['egg'].concat(STAGES).map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
+    renderFame(); return; }
   const tAvg = avgOf(levelsPct()), tXP = dayXP(tAvg);
   const recent = (g.log || []).slice(-7).map(([k, x]) => '<span class="' + (x > 0 ? 'up' : x < 0 ? 'dn' : '') + '">' + (x > 0 ? '+' : '') + x + '</span>').join('');
   el.innerHTML = '<b>' + gritName(g) + ' · ' + st[0].toUpperCase() + st.slice(1) + '</b>' +
@@ -839,12 +898,8 @@ function showStage() {
     healthLine(g, tAvg) +
     (recent ? '<div class="xplog">Last days: ' + recent + '</div>' : '') +
     '<details><summary>How XP works</summary><small>' + XP_RULES + '</small></details>';
-  $('stagePick').innerHTML = STAGES.map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
-  const f = goals.fame || [], fe = $('fame');
-  if (fe) fe.innerHTML = f.length ? f.slice().reverse().map(r => r.died
-      ? '<div class="fame1 gone"><img src="' + gpath(r.stage || 'kid', 'sleep') + '" alt=""><div><b>🕯️ ' + r.name + '</b><small>In memory · ' + r.stage + ' · ' + r.born + ' → ' + r.died + ' · ' + r.total + ' XP</small></div></div>'
-      : '<div class="fame1"><img src="grit/elder/wave.webp" alt=""><div><b>🏆 ' + r.name + '</b><small>Retired · ' + r.born + ' → ' + r.retired + ' · ' + r.total + ' XP earned</small></div></div>').join('')
-    : '<small>No one yet. Grits who retire after elder (or pass away) are remembered here.</small>';
+  $('stagePick').innerHTML = ['egg'].concat(STAGES).map(k => '<button data-stage="' + k + '" aria-pressed="' + (k === STAGE) + '">' + k + '</button>').join('');
+  renderFame();
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-stage]'); if (!b) return;
   const k = b.dataset.stage, real = gritState().stage;
@@ -870,7 +925,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 23;
+const APP_V = 24;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
