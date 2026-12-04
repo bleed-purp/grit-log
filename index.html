@@ -4,7 +4,7 @@
 <title>Grit Log</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grit Log"><meta name="theme-color" content="#b3471d">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 /* VOICE: friendly pet-care log, quick thumbs-first logging
    IDEA: Grit's room shelf — each habit is a prop that fills up
@@ -101,6 +101,19 @@ html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpag
 label.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer}
 .jday{font:600 16px Fredoka,sans-serif;margin:16px 0 6px;color:var(--soft)}.jent{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px;position:relative}
 .jent time{font-size:12px;color:var(--soft);font-weight:800}.jent p{margin:4px 0 0;white-space:pre-wrap}.jent img{width:100%;border-radius:10px;margin-top:8px}.jent .del{position:absolute;top:6px;right:8px;min-height:28px;padding:0 8px;font-size:12px;background:none;border:0;color:var(--soft)}
+.panel.comp{padding:0;background:#fffdf6;overflow:auto}
+.compcover{position:relative;background:#111 url(hall/marble.jpg) center/cover;border-bottom:10px solid #111;padding:22px 16px 18px;display:flex;justify-content:center}
+.compcover .x{position:absolute;top:12px;right:12px;background:#fff}
+.complabel{background:#fffdf6;border:3px solid #111;border-radius:6px;padding:8px 26px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.complabel h2{margin:0;font:600 24px Fredoka,sans-serif}.complabel span{font-size:12px;color:var(--soft);font-weight:800}
+.panel.comp>*:not(.compcover){margin-left:46px;margin-right:16px}
+.panel.comp{background-image:linear-gradient(90deg,transparent 34px,#f2a3a3 34px,#f2a3a3 36px,transparent 36px),repeating-linear-gradient(#fffdf6 0 27px,#bcd4ef 27px 28px);background-attachment:local}
+.panel.comp label[for=jText]{margin-top:14px}
+#jText{background:transparent;border:0;border-radius:0;line-height:28px;padding:0 4px;font:18px 'Patrick Hand','Comic Sans MS',Nunito,cursive;resize:vertical;outline:2px dashed transparent}
+#jText:focus{outline-color:#bcd4ef}
+.panel.comp .jent{background:rgba(255,253,246,.85);border:1px solid #e7dcc4}
+.panel.comp .jent p{font:18px 'Patrick Hand','Comic Sans MS',Nunito,cursive;line-height:26px}
+.panel.comp #jList{padding-bottom:24px}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
@@ -158,8 +171,8 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
   <p class="hint" id="mindNow"></p>
 </div></div>
 
-<div class="sheet" id="pJournal" role="dialog" aria-modal="true" aria-label="Journal"><div class="panel">
-  <div class="top"><h2>Journal</h2><button class="x" data-close aria-label="Close">×</button></div>
+<div class="sheet" id="pJournal" role="dialog" aria-modal="true" aria-label="Journal"><div class="panel comp">
+  <div class="compcover"><div class="complabel"><h2>Journal</h2><span>Grit's composition book</span></div><button class="x" data-close aria-label="Close">×</button></div>
   <label for="jText">What's on your mind?</label>
   <textarea id="jText" rows="3" placeholder="A couple of lines about today…"></textarea>
   <div class="jpic" id="jPicWrap" hidden><img id="jPic" alt="Photo for this entry"><button class="x" id="jPicX" aria-label="Remove photo">×</button></div>
@@ -541,7 +554,7 @@ async function useStage(st) {
   STAGE = st; Object.keys(META[st]).forEach(n => img(gpath(st, n)));
 }
 function stageFor(xp) { let s = 'hatchling'; for (const k of STAGES) if (xp >= STAGE_XP[k]) s = k; return s; }
-const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
+const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "notebook", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
@@ -561,7 +574,8 @@ if (window.__PAL) { PAL = window.__PAL.PAL; ZONES = window.__PAL.ZONES; } // tes
 const THINGS = [
   {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.02, w: 0.45, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
-  {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pJournal', label: '📔 Journal'},
+  {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pJournal'},
+  {t: 'bb',   k: 'notebook',   side: 1,  z0: 1.45, z1: 1.45, x: 1.0, up: 0.76, w: 0.3, h: 0.31, open: 'pJournal', label: '📔 Journal'},
   {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
@@ -746,8 +760,9 @@ function bounds(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); r
 function drawThing(o) {
   const sd = o.side, xw = sd * HW;
   if (o.t === 'bb') {
-    const [x0, y0] = proj(o.x - o.w / 2, o.h, o.z0), [x1, y1] = proj(o.x + o.w / 2, 0, o.z0), im = img(BB[o.k]);
-    if (im.complete) c.drawImage(im, Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)); return null;
+    const up = o.up || 0, [x0, y0] = proj(o.x - o.w / 2, up + o.h, o.z0), [x1, y1] = proj(o.x + o.w / 2, up, o.z0), im = img(BB[o.k]);
+    if (im.complete) c.drawImage(im, Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
+    return o.open ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null;
   }
   // wall pieces can be angled: the near end stays on the wall, the far end swings toward the middle so it faces you
   const wx = (z, out) => xw - sd * ((out || 0) + (o.tilt || 0) * (z - o.z0) / (o.z1 - o.z0));
@@ -1003,7 +1018,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 29;
+const APP_V = 30;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
