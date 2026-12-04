@@ -339,7 +339,7 @@ function render() {
   $('shelf').innerHTML = M.map(m => `<div class="meter"><div class="jar"><i style="height:${Math.round(m[1] * 100)}%;background:${m[2]}"></i></div>${m[0]}<small>${esc(m[3])}</small></div>`).join('');
   const avg = (L.food + L.water + L.move + L.sleep + L.mind) / 5, h = d.getHours();
   let s = 'idle', msg = ['Doing alright', 'Keep it going and Grit perks up.'];
-  if (typeof STAGE !== 'undefined' && STAGE === 'egg') { s = 'idle'; msg = ['An egg 🥚', 'Grit is still in his egg. Tap it — something is moving in there.']; }
+  if ((goals.grit || {}).stage === 'egg' || (typeof STAGE !== 'undefined' && STAGE === 'egg')) { s = 'idle'; msg = ['An egg 🥚', 'Grit is still in his egg. Tap it — something is moving in there.']; }
   else if (h >= 23 || h < 7) { s = 'sleep'; msg = ['Asleep', 'Grit is resting. Log your sleep in the morning.']; }
   else if (typeof sickNow === 'function' && sickNow()) { s = 'sick'; msg = ['Sick', 'Grit is ill from too many rough days. Good days slowly bring him back.']; }
   else if (L.food < .2 && h >= 11) { s = 'hungry'; msg = ['Hungry!', 'Grit could use a meal. Log some food.']; }
@@ -919,7 +919,7 @@ function drawScene(t, name) {
   hits = []; const chips = [];
   for (const e of list) {
     if (e.grit) {
-      const M = META[STAGE] || GRIT, d = G.z - camZ, key = M[name] ? name : 'idle', p = M[key], im = gimg(key), sc = 0.6 * F / d / 176, [gx, gy] = proj(G.x, 0, G.z);
+      const M = META[STAGE] || GRIT, d = G.z - camZ, key = M[name] ? name : 'idle', p = M[key], im = gimg(key), sc = 0.6 * F / d / 176 * (STAGE === 'egg' ? 1.7 : 1), [gx, gy] = proj(G.x, 0, G.z);
       c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(gx, gy, 62 * sc, 12 * sc, 0, 0, Math.PI * 2); c.fill();
       if (im.complete && im.naturalWidth) { const x = gx - p[2] * sc, y = gy - p[3] * sc, w = p[0] * sc, hh = p[1] * sc;
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -1132,7 +1132,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 36;
+const APP_V = 37;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
