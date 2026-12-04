@@ -623,19 +623,19 @@ const THINGS = [
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
   {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 5.25, dep: 0.55, h: 0.72, sideC: '#553300', topC: '#ece0c4', open: 'pFood'},
-  {t: 'box',  k: 'cooler',     side: 1,  z0: 3.25, z1: 3.67, dep: 0.38, h: 1.05, sideC: '#4d6fc4', topC: '#bfe3ff', open: 'pWater', label: '💧 Water'},
+  {t: 'bb',   k: 'cooler',     side: 1,  z0: 3.45, z1: 3.45, x: 1.06, w: 0.42, h: 1.08, open: 'pWater', label: '💧 Water'},
   {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.35, z1: 3.35, x: -0.55, w: 0.26, h: 0.17},
-  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.55, z1: 3.55, x: 0.7, w: 0.26, h: 0.155},
+  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.6, z1: 3.6, x: 0.7, w: 0.26, h: 0.155},
   {t: 'wall', k: 'picture',    side: 1,  z0: 4.25, z1: 4.9, up: 1.25, h: 0.5},
   {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#6e3f16', topC: '#9c5f2a', open: 'pMind', label: '📚 Mind'},
-  {t: 'box',  k: 'armchair',   side: 1,  z0: 5.6, z1: 6.5, dep: 0.6, h: 0.8, sideC: null, topC: null, open: 'pMind'},
-  {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.05, z1: 7.05, x: 1.12, w: 0.3, h: 1.35},
-  {t: 'box',  k: 'tv',         side: -1, z0: 6.45, z1: 7.3, dep: 0.45, h: 0.8, sideC: '#553300', topC: '#8a5a2b', open: 'pBacklog', label: '📺 Backlog'},
-  {t: 'wall', k: 'clock',      side: -1, z0: 6.7, z1: 7.0, up: 1.45, h: 0.3},
+  {t: 'bb',   k: 'armchair',   side: 1,  z0: 6.05, z1: 6.05, x: 0.96, w: 0.68, h: 0.74, open: 'pMind'},
+  {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.0, z1: 7.0, x: 1.12, w: 0.3, h: 1.35},
+  {t: 'box',  k: 'tv',         side: 1,  z0: 7.45, z1: 8.3, dep: 0.32, h: 0.8, sideC: '#553300', topC: null, open: 'pBacklog', label: '📺 Backlog'},
+  {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
-  {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#3333aa', topC: '#3d6fc4', open: 'pSleep', label: '🌙 Sleep'},
-  {t: 'wall', k: 'calendar',   side: 1,  z0: 8.1, z1: 8.6, up: 0.95, h: 0.62, open: 'pGoals', label: '🎯 Goals'},
-  {t: 'wall', k: 'picture',    side: 1,  z0: 8.9, z1: 9.5, up: 1.2, h: 0.48}];
+  {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#4a78cf', topC: '#5b8ee0', plainSide: true, band: [0.22, '#9a6436'], pillow: true, open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
+  {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
 let W = 260, H = 460, CX = 130, CY = 190, F = 130;
 let camZ = 0, camGoal = 0;
@@ -702,12 +702,13 @@ function sideTex(im, side) {
       if (d[o + 3] < 128) continue; if (edge < 0) edge = k;
       if (k - edge >= Math.max(10, Math.round(w * 0.08))) { rc[y] = [d[o], d[o + 1], d[o + 2]]; break; } }
   }
-  const R2 = Math.max(4, Math.round(h / 14));
+  const R2 = Math.max(6, Math.round(h / 8));
   for (let y = 0; y < h; y++) {
     if (!rc[y]) continue; let r = 0, g = 0, b = 0, n2 = 0;
     for (let k = y - R2; k <= y + R2; k++) if (k >= 0 && k < h && rc[k]) { r += rc[k][0]; g += rc[k][1]; b += rc[k][2]; n2++; }
-    for (let c2 = 0; c2 < 48; c2++) { const q = (y * 48 + c2) * 4, border = c2 < 3 || c2 > 44, f = border ? 0.12 : 0.7 + 0.12 * (c2 / 48);
-      out.data[q] = r / n2 * f; out.data[q + 1] = g / n2 * f; out.data[q + 2] = b / n2 * f; out.data[q + 3] = 255; }
+    for (let c2 = 0; c2 < 48; c2++) { const q = (y * 48 + c2) * 4, border = c2 < 3 || c2 > 44, f = border ? 0.12 : 0.8 + 0.1 * (c2 / 48);
+      const lift = border ? 0 : 0.18;   // keep sides from going near-black
+      out.data[q] = (r / n2 * (1 - lift) + 200 * lift) * f; out.data[q + 1] = (g / n2 * (1 - lift) + 180 * lift) * f; out.data[q + 2] = (b / n2 * (1 - lift) + 150 * lift) * f; out.data[q + 3] = 255; }
   }
   // dark outline along the top and bottom of each solid run
   for (let y = 0; y < h; y++) for (let c2 = 0; c2 < 48; c2++) { const q = (y * 48 + c2) * 4;
@@ -800,11 +801,17 @@ function drawHall(night) {
     const a = Math.max(z0, camZ + NEAR), b = z1; if (b <= a) continue;
     const L0 = proj(-HW, 0, a), L1 = proj(-HW, 0, b), T0 = proj(-HW, TOP, a), T1 = proj(-HW, TOP, b);
     const R0 = proj(HW, 0, a), R1 = proj(HW, 0, b), U0 = proj(HW, TOP, a), U1 = proj(HW, TOP, b);
-    poly([T0, T1, L1, L0], wall); poly([U0, U1, R1, R0], wall); poly([T0, T1, L1, L0], 'rgba(0,0,0,.07)');
+    poly([T0, T1, L1, L0], wall); poly([U0, U1, R1, R0], wall);
+    for (const q of [[T0, T1, L1, L0], [U0, U1, R1, R0]]) {        // soft light: brighter up top, warmer toward the floor
+      const g = c.createLinearGradient(0, Math.min(q[0][1], q[1][1]), 0, Math.max(q[2][1], q[3][1]));
+      g.addColorStop(0, 'rgba(255,250,235,.22)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(140,80,30,.16)');
+      poly(q, g); }
+    poly([T0, T1, L1, L0], 'rgba(0,0,0,.05)');
     poly([L0, L1, R1, R0], floor); poly([T0, T1, U1, U0], PAL.ceil);
     c.strokeStyle = line; c.lineWidth = 1; c.beginPath();
     for (let z = Math.ceil(a * 3) / 3; z < b; z += 1 / 3) { const p = proj(-HW, 0, z), q = proj(HW, 0, z); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); }
     c.stroke();
+    for (const sd of [-1, 1]) poly([proj(sd * HW, TOP, a), proj(sd * HW, TOP, b), proj(sd * HW, TOP - 0.05, b), proj(sd * HW, TOP - 0.05, a)], 'rgba(255,255,255,.35)');
     // baseboard + crown line
     for (const sd of [-1, 1]) { poly([proj(sd * HW, 0, a), proj(sd * HW, 0, b), proj(sd * HW, 0.08, b), proj(sd * HW, 0.08, a)], PAL.base); }
     c.strokeStyle = '#000'; c.beginPath();
@@ -814,6 +821,10 @@ function drawHall(night) {
     if (z0 > camZ + NEAR) { c.strokeStyle = PAL.trim; c.lineWidth = 2; c.beginPath();
       for (const sd of [-1, 1]) { const p = proj(sd * HW, 0, z0), q = proj(sd * HW, TOP, z0); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } c.stroke(); c.lineWidth = 1; }
   }
+  // soft shadow on the floor along both walls, so the walls sit on the floor instead of floating
+  { const a2 = camZ + NEAR, b2 = HALL;
+    for (const sd of [-1, 1]) { const q = [proj(sd * HW, 0.001, a2), proj(sd * HW, 0.001, b2), proj(sd * (HW - .22), 0.001, b2), proj(sd * (HW - .22), 0.001, a2)];
+      const g = c.createLinearGradient(q[0][0], 0, q[3][0], 0); g.addColorStop(0, 'rgba(60,30,10,.28)'); g.addColorStop(1, 'rgba(60,30,10,0)'); poly(q, g); } }
   // runner rug
   const ra = camZ + NEAR, rb = HALL - 0.3;
   poly([proj(-0.4, 0, ra), proj(-0.4, 0, rb), proj(0.4, 0, rb), proj(0.4, 0, ra)], PAL.rugEdge);
@@ -829,8 +840,18 @@ function drawHall(night) {
   const pan = (a, b, y0, y1) => { const [x0, yy0] = proj(a, y0, HALL), [x1, yy1] = proj(b, y1, HALL); c.strokeStyle = PAL.doorLine; c.strokeRect(x0, yy0, x1 - x0, yy1 - yy0); };
   pan(0.24, 0.66, 1.48, 0.9); pan(0.24, 0.66, 0.8, 0.12);
   const [kx, ky] = proj(0.66, 0.78, HALL), kr = 0.035 * F / (HALL - camZ); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(kx, ky, Math.max(1, kr), 0, Math.PI * 2); c.fill();
-  for (let z = 1.6; z < HALL; z += 2.6) { if (z - camZ < NEAR + .3) continue; const [lx, ly] = proj(0, TOP - 0.02, z), r = 0.2 * F / (z - camZ);
-    c.fillStyle = '#000'; c.beginPath(); c.ellipse(lx, ly, r, r * .42, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffff55'; c.beginPath(); c.ellipse(lx, ly, r * .8, r * .3, 0, 0, Math.PI * 2); c.fill(); }
+  for (let z = 1.6; z < HALL; z += 2.6) { if (z - camZ < 0.9) continue; const [lx, ly] = proj(0, TOP - 0.02, z), r = 0.2 * F / (z - camZ);
+    if (!night) { const [fx, fy] = proj(0, 0.003, z), fr = 0.9 * F / (z - camZ), fg = c.createRadialGradient(fx, fy, 0, fx, fy, fr);   // light pool on the floor
+      fg.addColorStop(0, 'rgba(255,236,170,.22)'); fg.addColorStop(1, 'rgba(255,236,170,0)');
+      c.save(); c.translate(fx, fy); c.scale(1, .32); c.translate(-fx, -fy); c.fillStyle = fg; c.beginPath(); c.arc(fx, fy, fr, 0, Math.PI * 2); c.fill(); c.restore(); }
+    const gl = c.createRadialGradient(lx, ly, r * .3, lx, ly, r * 3.2);                                 // glow on the ceiling
+    gl.addColorStop(0, night ? 'rgba(255,220,140,.25)' : 'rgba(255,240,180,.55)'); gl.addColorStop(1, 'rgba(255,240,180,0)');
+    c.save(); c.translate(lx, ly); c.scale(1, .45); c.translate(-lx, -ly); c.fillStyle = gl; c.beginPath(); c.arc(lx, ly, r * 3.2, 0, Math.PI * 2); c.fill(); c.restore();
+    c.fillStyle = '#1a120c'; c.beginPath(); c.ellipse(lx, ly, r * 1.05, r * .44, 0, 0, Math.PI * 2); c.fill();     // outline
+    c.fillStyle = '#b9b4ab'; c.beginPath(); c.ellipse(lx, ly, r * .97, r * .39, 0, 0, Math.PI * 2); c.fill();      // metal rim
+    const lg = c.createRadialGradient(lx, ly + r * .05, 0, lx, ly, r * .8);                              // glowing dome
+    lg.addColorStop(0, night ? '#fff1b8' : '#fffbe6'); lg.addColorStop(1, night ? '#e8c255' : '#ffe27a');
+    c.fillStyle = lg; c.beginPath(); c.ellipse(lx, ly + r * .02, r * .78, r * .29, 0, 0, Math.PI * 2); c.fill(); }
 }
 let hits = [];
 function bounds(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)}; }
@@ -842,6 +863,9 @@ function drawThing(o) {
   }
   if (o.t === 'bb') {
     const up = o.up || 0, [x0, y0] = proj(o.x - o.w / 2, up + o.h, o.z0), [x1, y1] = proj(o.x + o.w / 2, up, o.z0), im = img(BB[o.k]);
+    if (!up && o.h > 0.3) {                 // soft contact shadow for pieces standing on the floor
+      const [sx, sy] = proj(o.x, 0.002, o.z0 + .02), rw = (x1 - x0) * .55, rh = Math.max(2, (x1 - x0) * .09);
+      c.fillStyle = 'rgba(40,20,5,.28)'; c.beginPath(); c.ellipse(sx, sy, rw, rh, 0, 0, Math.PI * 2); c.fill(); }
     if (im.complete) c.drawImage(im, Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
     return o.open ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null;
   }
@@ -850,10 +874,14 @@ function drawThing(o) {
   if (o.t === 'shelf') {
     const L = levels(), keys = ['food', 'water', 'move', 'sleep', 'mind'], seg = (o.z1 - o.z0) / 5, za = Math.max(o.z0, camZ + NEAR + 0.05);
     if (o.z1 <= za) return null;
-    poly([proj(wx(za), o.up, za), proj(wx(o.z1), o.up, o.z1), proj(wx(o.z1, .16), o.up, o.z1), proj(wx(za, .16), o.up, za)], '#aa5500');
-    poly([proj(wx(za, .16), o.up, za), proj(wx(o.z1, .16), o.up, o.z1), proj(wx(o.z1, .16), o.up - .05, o.z1), proj(wx(za, .16), o.up - .05, za)], '#552200');
-    keys.forEach((k, i) => { const a = o.z0 + seg * i + seg * .1, b = o.z0 + seg * (i + .9);
-      onSlant(img('hall/props/' + k + '_' + Math.min(4, Math.round(L[k] * 4)) + '.png'), wx(a, .08), a, wx(b, .08), b, o.up, o.up + 0.3); });
+    const topF = [proj(wx(za), o.up, za), proj(wx(o.z1), o.up, o.z1), proj(wx(o.z1, .18), o.up, o.z1), proj(wx(za, .18), o.up, za)];
+    const edge = [proj(wx(za, .18), o.up, za), proj(wx(o.z1, .18), o.up, o.z1), proj(wx(o.z1, .18), o.up - .06, o.z1), proj(wx(za, .18), o.up - .06, za)];
+    // two little brackets under the plank
+    for (const zb of [o.z0 + .15, o.z1 - .15]) if (zb > za) { const br = [proj(wx(zb), o.up - .02, zb), proj(wx(zb, .13), o.up - .02, zb), proj(wx(zb), o.up - .2, zb)]; poly(br, '#7a4a1e'); outline(br); }
+    poly(topF, '#c98a4f'); outline(topF); poly(edge, '#8e5426'); outline(edge);
+    keys.forEach((k, i) => { const im = img('hall/props/' + k + '_' + Math.min(4, Math.round(L[k] * 4)) + '.png');
+      const asp = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1, ph = Math.min(0.32, seg * .95 / asp), half = ph * asp / 2, mid = o.z0 + seg * (i + .5);
+      onSlant(im, wx(mid - half, .09), mid - half, wx(mid + half, .09), mid + half, o.up, o.up + ph); });
     return bounds([proj(wx(za), o.up + .35, za), proj(wx(o.z1, .16), o.up, o.z1), proj(wx(o.z1), o.up + .35, o.z1)]);
   }
   if (o.t === 'wall') {
@@ -864,12 +892,15 @@ function drawThing(o) {
   // box: front face on the plane facing the hall, plus the near side and (if below eye level) the top
   const xf = xw - sd * o.dep, top = o.h, za = Math.max(o.z0, camZ + NEAR + 0.05);
   if (o.z1 <= za) return null;
-  if (top < EYE && o.topC) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp); }
+  if (top < EYE && o.topC) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp);
+    if (o.pillow) { const pz0 = Math.max(o.z0 + .08, za), pz1 = o.z0 + .5;      // a pillow at the head of the bed
+      if (pz1 > pz0) { const pl = [proj(xf - sd * .12, top + .06, pz0), proj(xf - sd * .12, top + .06, pz1), proj(xw - sd * .1, top + .06, pz1), proj(xw - sd * .1, top + .06, pz0)]; poly(pl, '#fbf6ea'); outline(pl); } } }
   // soft contact shadow on the floor in front of it
   poly([proj(xf, 0.002, za), proj(xf, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, za)], 'rgba(0,0,0,.22)');
-  if (o.z0 >= za && o.sideC) { const st = sideTex(img(BB[o.k]), sd);
+  if (o.z0 >= za && o.sideC) { const st = o.plainSide ? null : sideTex(img(BB[o.k]), o.sideFrom ? -sd : sd);
     if (st) onSlant(st, xf, o.z0, xw, o.z0, 0, top);
-    else { const sideF = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, top, o.z0), proj(xf, top, o.z0)]; poly(sideF, o.sideC); outline(sideF); } }
+    else { const sideF = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, top, o.z0), proj(xf, top, o.z0)]; poly(sideF, o.sideC); outline(sideF);
+      if (o.band) { const bf = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, o.band[0], o.z0), proj(xf, o.band[0], o.z0)]; poly(bf, o.band[1]); outline(bf); } } }
   onPlane(img(BB[o.k]), xf, sd, o.z0, o.z1, 0, top);
   return bounds([proj(xf, top, za), proj(xf, 0, o.z1), proj(xw, top, za), proj(xw, 0, za)]);
 }
@@ -910,7 +941,7 @@ function drawScene(t, name) {
     } else r = drawThing(o);
     if (r && o.open) hits.push({...r, open: o.open});
     const zm = (o.z0 + o.z1) / 2;
-    if (r && o.label && zm - camZ < 3.2 && zm - camZ > 0.6) chips.push({label: o.label, open: o.open, x: r.x + r.w / 2, y: r.y - 2});
+    if (r && o.label && zm - camZ < 3.2 && zm - camZ > 1.0 && r.y > 4) chips.push({label: o.label, open: o.open, x: r.x + r.w / 2, y: r.y - 2});
 
   }
   chips.sort((a, b) => a.y - b.y); const placed = [];
@@ -1099,7 +1130,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 33;
+const APP_V = 35;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
