@@ -925,7 +925,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 24;
+const APP_V = 25;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
@@ -955,6 +955,14 @@ function takeParams() {
   if (changed) { save(); try { history.replaceState(null, '', location.pathname); } catch (e) {} if (typeof react === 'function') react('excited', 2); }
 }
 
+// the watch widget can add water or run the reading timer, so pick up the latest from the cloud whenever the app comes back
+async function refreshDay() {
+  if (!CODE || saving || document.hidden) return;
+  try { const g = await rpc('gl_get', {p_code: CODE, p_day: today()});
+    if (g && g.day && !saving) { day = {...day, ...g.day}; local.set('gl-' + today(), day); render(); showTimer(); } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDay(); });
+setInterval(refreshDay, 60000);
 // ---------- start ----------
 const lg = local.get('gl-goals'); if (lg) goals = {...DEF_GOALS, ...lg};
 const ld = local.get('gl-' + today()); if (ld) day = {...day, ...ld};
