@@ -870,7 +870,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 22;
+const APP_V = 23;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
@@ -880,9 +880,18 @@ async function checkUpdate() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 // ---------- values sent in by the iPhone Shortcut: ?sleep=7.5&steps=8000&mind=15 ----------
+// Shortcuts may send a plain number or a duration written out, e.g. "7 hr 30 min", "7:30", "27,000 s"
+function parseSleep(v) {
+  if (!v) return NaN; v = String(v).toLowerCase().replace(/,/g, '').trim();
+  let m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] + m[2] / 60;
+  const h = v.match(/([\d.]+)\s*(h|hr|hrs|hour|hours)\b/), mn = v.match(/([\d.]+)\s*(m|min|mins|minute|minutes)\b/), sc = v.match(/([\d.]+)\s*(s|sec|secs|second|seconds)\b/);
+  if (h || mn) return (h ? +h[1] : 0) + (mn ? mn[1] / 60 : 0);
+  if (sc) return sc[1] / 3600;
+  return parseFloat(v);
+}
 function takeParams() {
   const q = new URLSearchParams(location.search); let changed = false;
-  let sl = parseFloat(q.get('sleep')); const st = parseInt(q.get('steps')), mi = parseFloat(q.get('mind'));
+  let sl = parseSleep(q.get('sleep')); const st = parseInt(String(q.get('steps') || '').replace(/[^0-9]/g, '')), mi = parseFloat(q.get('mind'));
   // the Shortcut may send hours, minutes or seconds: work out which
   if (sl > 1440) sl = sl / 3600; else if (sl > 24) sl = sl / 60;
   if (sl > 0 && sl < 24) { day.sleep = Math.round(sl * 4) / 4; changed = true; }
