@@ -489,7 +489,8 @@ const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
-const cv = $('cv'), c = cv.getContext('2d');
+const cv = $('cv'); let c = cv.getContext('2d');
+const layer = document.createElement('canvas'), lc = layer.getContext('2d');   // faded furniture is drawn here first, then blended in one piece
 const HALL = 10, HW = 1.3, EYE = 1.0, TOP = 2.4, NEAR = 0.3;
 // one warm palette for the whole hall: walls shift only slightly from room to room
 let PAL = {ceil: '#f4e6cc', end: '#efdcb8', trim: '#8a5a2b', base: '#fbf3e4', rugEdge: '#9c3d1c', rug: '#2f6b5e', door: '#9a6436', doorLine: '#5e3a1c'};
@@ -569,6 +570,18 @@ addEventListener('resize', () => { size(); hallHeight(); onScroll(); });
 function poly(pts, fill) { c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); }
 function outline(pts) { c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke(); }
 // paint an image onto a vertical plane x = const, from z0 to z1, between heights yb..yt, column by column
+// the side panel of a box: a strip cut from the picture's near edge, darkened and outlined, so it joins the front seamlessly
+const SIDES = {};
+function sideTex(im, side) {
+  const key = im.src + side; if (SIDES[key]) return SIDES[key];
+  if (!im.complete || !im.naturalWidth) return null;
+  const w = im.naturalWidth, h = im.naturalHeight, t = document.createElement('canvas'); t.width = 48; t.height = h;
+  const x = t.getContext('2d'), col = side < 0 ? Math.round(w * 0.06) : Math.round(w * 0.94);
+  x.imageSmoothingEnabled = false; x.drawImage(im, col, 0, 2, h, 0, 0, 48, h);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, 48, h);
+  x.fillStyle = '#111'; x.fillRect(0, 0, 3, h); x.fillRect(45, 0, 3, h);
+  return (SIDES[key] = t);
+}
 function onPlane(im, x, side, z0, z1, yb, yt) {
   if (!im.complete || !im.naturalWidth) return;
   const n = im.naturalWidth, za0 = Math.max(Math.min(z0, z1), camZ + NEAR);
@@ -702,7 +715,9 @@ function drawThing(o) {
   if (top < EYE) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp); }
   // soft contact shadow on the floor in front of it
   poly([proj(xf, 0.002, za), proj(xf, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, za)], 'rgba(0,0,0,.22)');
-  if (o.z0 >= za && o.sideC) { const sideF = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, top, o.z0), proj(xf, top, o.z0)]; poly(sideF, o.sideC); outline(sideF); }
+  if (o.z0 >= za && o.sideC) { const st = sideTex(img(BB[o.k]), sd);
+    if (st) onSlant(st, xf, o.z0, xw, o.z0, 0, top);
+    else { const sideF = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, top, o.z0), proj(xf, top, o.z0)]; poly(sideF, o.sideC); outline(sideF); } }
   onPlane(img(BB[o.k]), xf, sd, o.z0, o.z1, 0, top);
   return bounds([proj(xf, top, za), proj(xf, 0, o.z1), proj(xw, top, za), proj(xw, 0, za)]);
 }
@@ -732,8 +747,15 @@ function drawScene(t, name) {
     }
     const o = e.o, near = o.z0 - camZ;
     // furniture you are walking past fades out instead of filling the screen
-    c.globalAlpha = o.t === 'bb' || o.t === 'wall' ? 1 : Math.max(0.12, Math.min(1, (near - 0.25) / 0.9));
-    const r = drawThing(o); c.globalAlpha = 1;
+    const fade = o.t === 'bb' || o.t === 'wall' ? 1 : Math.max(0.12, Math.min(1, (near - 0.25) / 0.9));
+    let r;
+    if (fade < 0.99) {                       // draw the whole piece solid on a layer, then blend it, so its parts don't show through each other
+      if (layer.width !== cv.width || layer.height !== cv.height) { layer.width = cv.width; layer.height = cv.height; }
+      lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, layer.width, layer.height); lc.setTransform(DPR, 0, 0, DPR, 0, 0);
+      lc.imageSmoothingEnabled = true; lc.imageSmoothingQuality = 'high';
+      const main = c; c = lc; r = drawThing(o); c = main;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = fade; c.drawImage(layer, 0, 0); c.restore();
+    } else r = drawThing(o);
     if (r && o.open) hits.push({...r, open: o.open});
     const zm = (o.z0 + o.z1) / 2;
     if (r && o.label && zm - camZ < 3.2 && zm - camZ > 0.6) chips.push({label: o.label, open: o.open, x: r.x + r.w / 2, y: r.y - 2});
@@ -925,7 +947,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 26;
+const APP_V = 27;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
