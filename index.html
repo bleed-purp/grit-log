@@ -503,24 +503,24 @@ if (window.__PAL) { PAL = window.__PAL.PAL; ZONES = window.__PAL.ZONES; } // tes
 // box: furniture against a wall (z0..z1 along the wall, dep = how far it sticks out, h = height)
 // wall: flat thing hung on the wall at height up.  bb: free-standing thing that faces you (plant, lamp)
 const THINGS = [
-  {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.08, w: 0.34, h: 0.6},
+  {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.02, w: 0.45, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
-  {t: 'box',  k: 'desk',       side: 1,  z0: 0.95, z1: 1.85, dep: 0.48, h: 0.78, sideC: null, topC: '#888888', open: 'pSync', label: '⌚ Watch'},
+  {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pSync', label: '⌚ Watch'},
   {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
-  {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 4.85, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
+  {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 5.25, dep: 0.55, h: 0.72, sideC: '#553300', topC: '#ece0c4', open: 'pFood'},
   {t: 'box',  k: 'cooler',     side: 1,  z0: 3.25, z1: 3.67, dep: 0.38, h: 1.05, sideC: '#4d6fc4', topC: '#bfe3ff', open: 'pWater', label: '💧 Water'},
-  {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.35, z1: 3.35, x: -0.55, w: 0.26, h: 0.14},
-  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.55, z1: 3.55, x: 0.7, w: 0.26, h: 0.12},
+  {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.35, z1: 3.35, x: -0.55, w: 0.26, h: 0.17},
+  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.55, z1: 3.55, x: 0.7, w: 0.26, h: 0.155},
   {t: 'wall', k: 'picture',    side: 1,  z0: 4.25, z1: 4.9, up: 1.25, h: 0.5},
   {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#6e3f16', topC: '#9c5f2a', open: 'pMind', label: '📚 Mind'},
-  {t: 'box',  k: 'armchair',   side: 1,  z0: 5.75, z1: 6.35, dep: 0.6, h: 0.85, sideC: '#770033', topC: '#ff55aa', open: 'pMind'},
+  {t: 'box',  k: 'armchair',   side: 1,  z0: 5.6, z1: 6.5, dep: 0.6, h: 0.8, sideC: null, topC: null, open: 'pMind'},
   {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.05, z1: 7.05, x: 1.12, w: 0.3, h: 1.35},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.95, z1: 7.25, up: 1.6, h: 0.3},
-  {t: 'box',  k: 'nightstand', side: -1, z0: 7.6, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#aa5500', open: 'pSleep'},
-  {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#3333aa', topC: '#5555ff', open: 'pSleep', label: '🌙 Sleep'},
-  {t: 'wall', k: 'calendar',   side: 1,  z0: 8.1, z1: 8.6, up: 1.0, h: 0.5, open: 'pGoals', label: '🎯 Goals'},
+  {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
+  {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#3333aa', topC: '#3d6fc4', open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'wall', k: 'calendar',   side: 1,  z0: 8.1, z1: 8.6, up: 0.95, h: 0.62, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 8.9, z1: 9.5, up: 1.2, h: 0.48}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
 let W = 260, H = 460, CX = 130, CY = 190, F = 130;
@@ -576,7 +576,7 @@ function sideTex(im, side) {
   const key = im.src + side; if (SIDES[key]) return SIDES[key];
   if (!im.complete || !im.naturalWidth) return null;
   const w = im.naturalWidth, h = im.naturalHeight, t = document.createElement('canvas'); t.width = 48; t.height = h;
-  const x = t.getContext('2d'), col = side < 0 ? Math.round(w * 0.06) : Math.round(w * 0.94);
+  const x = t.getContext('2d'), col = side < 0 ? Math.round(w * 0.09) : Math.round(w * 0.91);
   x.imageSmoothingEnabled = false; x.drawImage(im, col, 0, 2, h, 0, 0, 48, h);
   x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, 48, h);
   x.fillStyle = '#111'; x.fillRect(0, 0, 3, h); x.fillRect(45, 0, 3, h);
@@ -712,7 +712,7 @@ function drawThing(o) {
   // box: front face on the plane facing the hall, plus the near side and (if below eye level) the top
   const xf = xw - sd * o.dep, top = o.h, za = Math.max(o.z0, camZ + NEAR + 0.05);
   if (o.z1 <= za) return null;
-  if (top < EYE) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp); }
+  if (top < EYE && o.topC) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp); }
   // soft contact shadow on the floor in front of it
   poly([proj(xf, 0.002, za), proj(xf, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, za)], 'rgba(0,0,0,.22)');
   if (o.z0 >= za && o.sideC) { const st = sideTex(img(BB[o.k]), sd);
@@ -947,7 +947,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 27;
+const APP_V = 28;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
