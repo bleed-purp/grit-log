@@ -121,6 +121,13 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
 .bk .st{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 8px;align-self:flex-start}
 .bk.done{opacity:.55}.bk.done b{text-decoration:line-through}.bk.now{outline:3px solid #ffd24a;outline-offset:2px}
 .bk .rm{position:absolute;top:4px;right:6px;min-height:26px;padding:0 6px;background:none;border:0;box-shadow:none;color:#fff;font-size:16px;opacity:.7}
+.prevwrap{position:relative}.prevbtns{display:flex;gap:8px;margin-top:8px}.prevbtns button{flex:1}
+h3.sub{font:600 17px Fredoka,sans-serif;margin:18px 0 6px}h3.sub small{font:700 12px Nunito,sans-serif;color:var(--soft);margin-left:6px}
+.recent li{gap:8px}.recent .again{flex:none;min-height:36px;width:40px;padding:0;border-radius:50%;font-size:20px}
+table.hist tbody tr{cursor:pointer}table.hist tbody tr:active{background:var(--line)}
+.dayblk{background:var(--bg);border-radius:14px;padding:10px 12px;margin:8px 0}.dayblk b{font:600 16px Fredoka,sans-serif}
+.daygrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.daygrid div{background:var(--bg);border-radius:12px;padding:8px 10px;font-size:14px}.daygrid b{display:block;font:600 18px Fredoka,sans-serif}
+[hidden]{display:none!important}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
@@ -157,10 +164,12 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
 
 <div class="sheet" id="pFood" role="dialog" aria-modal="true" aria-label="Food"><div class="panel">
   <div class="top"><h2>Food</h2><button class="x" data-close aria-label="Close">×</button></div>
-  <button class="main" id="bFood" style="width:100%">＋ Log food — photo, barcode, label or describe</button>
+  <button class="main" id="bFood" style="width:100%">＋ Log food — photo, label or describe</button>
   <div class="macros" id="macros"></div>
   <ul class="list" id="foods"></ul>
   <p class="hint" id="foodEmpty">Nothing logged yet today.</p>
+  <h3 class="sub">Recent meals <small>tap ＋ to log one again</small></h3>
+  <ul class="list recent" id="recentFoods"><li class="hint">Loading…</li></ul>
 </div></div>
 
 <div class="sheet" id="pWater" role="dialog" aria-modal="true" aria-label="Water"><div class="panel">
@@ -223,7 +232,13 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
   <h3 class="famehd">🏆 Hall of Fame</h3><div id="fame"></div>
   <div class="streaks" id="streaks"></div>
   <table class="hist"><thead><tr><th>Day</th><th>🍎</th><th>💧</th><th>👣</th><th>🌙</th><th>📚</th></tr></thead><tbody id="histRows"><tr><td colspan="6">Loading…</td></tr></tbody></table>
+  <p class="hint">Tap a day to see everything you logged.</p>
   <p class="hint"><span class="dot d1"></span> goal met · <span class="dot d5"></span> halfway · <span class="dot d0"></span> not yet. Each finished day earns XP from how your five habits averaged.</p>
+</div></div>
+
+<div class="sheet" id="pDay" role="dialog" aria-modal="true" aria-label="Past day"><div class="panel">
+  <div class="top"><h2 id="dayT">Day</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div id="dayBody"><p class="hint">Loading…</p></div>
 </div></div>
 
 <div class="sheet" id="pGrow" role="dialog" aria-modal="true" aria-label="Grit grew up"><div class="panel growmsg" id="growMsg"></div></div>
@@ -241,14 +256,14 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;min-heig
     <div class="top"><h2 id="fsT">Log food</h2><button class="x" id="fsClose" aria-label="Close">×</button></div>
     <div class="seg" id="modes">
       <button data-m="photo" aria-pressed="true">Meal photo</button>
-      <button data-m="barcode" aria-pressed="false">Barcode</button>
       <button data-m="label" aria-pressed="false">Label</button>
       <button data-m="text" aria-pressed="false">Describe</button>
     </div>
     <div id="pickWrap">
       <label class="btn" for="pic" id="picLbl">Take or choose a photo</label>
       <input id="pic" type="file" accept="image/*" capture="environment" hidden>
-      <img id="prev" class="preview" alt="" hidden>
+      <div class="prevwrap" id="prevWrap" hidden><img id="prev" class="preview" alt="Your photo">
+        <div class="prevbtns"><button id="picRetake" type="button">📷 Retake</button><button id="picDel" type="button">🗑 Remove</button></div></div>
     </div>
     <div id="scanWrap" hidden>
       <video id="cam" playsinline muted style="width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:cover"></video>
@@ -473,20 +488,24 @@ const MODE_TXT = {
 function setMode(m) {
   mode = m; found = null; code = null; base = null;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m);
-  $('pickWrap').hidden = m === 'text'; $('picLbl').textContent = MODE_TXT[m][0];
+  $('pickWrap').hidden = m === 'text'; $('picLbl').textContent = MODE_TXT[m][0]; if (!imgBlob) { $('picLbl').hidden = false; $('prevWrap').hidden = true; }
   $('descLbl').textContent = MODE_TXT[m][1]; $('fGo').textContent = MODE_TXT[m][2];
   $('servRow').hidden = !(m === 'barcode' || m === 'label');
   $('result').hidden = true; $('fSave').disabled = true; $('fStatus').textContent = '';
   if (m === 'barcode') startScan(); else stopScan();
 }
 $('modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
-$('bFood').onclick = () => { imgBlob = null; $('prev').hidden = true; $('pic').value = ''; $('desc').value = ''; $('serv').value = 1; setMode('photo'); sheet($('foodSheet'), true); };
+$('bFood').onclick = () => { imgBlob = null; $('prev').hidden = true; $('prevWrap').hidden = true; $('pic').value = ''; $('desc').value = ''; $('serv').value = 1; setMode('photo'); sheet($('foodSheet'), true); };
 $('fsClose').onclick = () => { stopScan(); sheet($('foodSheet'), false); };
 $('pic').onchange = async () => {
   const f = $('pic').files[0]; if (!f) return;
-  imgBlob = await shrink(f, 1280); $('prev').src = URL.createObjectURL(imgBlob); $('prev').hidden = false;
-  $('fStatus').textContent = '';
+  imgBlob = await shrink(f, 1280); $('prev').src = URL.createObjectURL(imgBlob); $('prev').hidden = false; $('prevWrap').hidden = false; $('picLbl').hidden = true;
+  $('fStatus').textContent = ''; $('result').hidden = true; $('fSave').disabled = true;
 };
+function clearPhoto() { imgBlob = null; $('pic').value = ''; $('prev').hidden = true; $('prevWrap').hidden = true; $('picLbl').hidden = false;
+  $('result').hidden = true; $('fSave').disabled = true; $('fStatus').textContent = ''; }
+$('picDel').onclick = clearPhoto;
+$('picRetake').onclick = () => { clearPhoto(); $('pic').click(); };
 function shrink(file, max) {
   return new Promise(res => { const im = new Image(); im.onload = () => {
     const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
@@ -1114,6 +1133,55 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
 
 // ---------- history & streaks (last 14 days) ----------
 function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+// ---------- past days: a small cache of what each day looked like ----------
+const PAST = {};
+async function getDay(k) {
+  if (k === today()) return day;
+  if (PAST[k] !== undefined) return PAST[k];
+  try { const g = await rpc('gl_get', {p_code: CODE, p_day: k}); PAST[k] = (g && g.day) || null; } catch (e) { return null; }
+  return PAST[k];
+}
+function pastKeys(n) { const out = []; for (let i = 1; i <= n; i++) { const d = new Date(); d.setDate(d.getDate() - i); out.push(dayKey(d)); } return out; }
+const niceDay = k => { const d = new Date(k + 'T12:00'); const y = new Date(); y.setDate(y.getDate() - 1);
+  return k === today() ? 'Today' : k === dayKey(y) ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}); };
+// recent meals: everything from the last two weeks, newest first, one row per food name
+async function loadRecent() {
+  const keys = pastKeys(14), days = await Promise.all(keys.map(getDay)), seen = new Set(), rows = [];
+  days.forEach((d, i) => (d && d.food || []).slice().reverse().forEach(f => { const n = (f.name || '').trim().toLowerCase();
+    if (!n || seen.has(n)) return; seen.add(n); rows.push({...f, when: niceDay(keys[i])}); }));
+  window.RECENT = rows.slice(0, 30);
+  $('recentFoods').innerHTML = RECENT.map((f, i) => `<li><div class="what">${esc(f.name)}<small>${esc(f.when)} · P ${Math.round(f.protein || 0)} C ${Math.round(f.carbs || 0)} F ${Math.round(f.fat || 0)}</small></div><div class="num">${Math.round(f.kcal || 0)} kcal</div><button class="again" data-again="${i}" aria-label="Log ${esc(f.name)} again">＋</button></li>`).join('')
+    || '<li class="hint">Meals from the last two weeks show up here.</li>';
+}
+$('recentFoods').addEventListener('click', e => { const b = e.target.closest('[data-again]'); if (!b) return; const f = RECENT[+b.dataset.again]; if (!f) return;
+  const d = new Date();
+  day.food.push({name: f.name, kcal: f.kcal || 0, protein: f.protein || 0, carbs: f.carbs || 0, fat: f.fat || 0, src: 'again',
+    time: d.getHours() % 12 + (d.getHours() % 12 ? 0 : 12) + ':' + pad(d.getMinutes()) + (d.getHours() < 12 ? 'am' : 'pm')});
+  save(); feed('eat'); b.textContent = '✓'; setTimeout(() => { b.textContent = '＋'; }, 1200); });
+document.addEventListener('click', e => { if (e.target.closest('[data-open="pFood"]')) loadRecent(); }, true);
+// one past day in full
+async function openDay(k) {
+  $('dayT').textContent = niceDay(k); $('dayBody').innerHTML = '<p class="hint">Loading…</p>'; $('pDay').classList.add('on');
+  const d = await getDay(k), L = d && d.levels;
+  if (!d) { $('dayBody').innerHTML = '<p class="hint">Nothing was logged this day.</p>'; return; }
+  const food = d.food || [], t = food.reduce((a, f) => ({k: a.k + (+f.kcal || 0), p: a.p + (+f.protein || 0), c: a.c + (+f.carbs || 0), f: a.f + (+f.fat || 0)}), {k: 0, p: 0, c: 0, f: 0});
+  const pct = v => v == null ? '' : ' <small>(' + Math.round(v) + '%)</small>';
+  $('dayBody').innerHTML = `<div class="daygrid">
+      <div>🍎 Food<b>${Math.round(t.k)} kcal</b>P ${Math.round(t.p)} · C ${Math.round(t.c)} · F ${Math.round(t.f)}</div>
+      <div>💧 Water<b>${d.water || 0} glasses</b>${pct(L && L.water)}</div>
+      <div>🌙 Sleep<b>${d.sleep ? (+d.sleep).toFixed(1) + ' h' : '—'}</b>${pct(L && L.sleep)}</div>
+      <div>👣 Steps<b>${d.steps ? (+d.steps).toLocaleString() : '—'}</b>${pct(L && L.move)}</div>
+      <div>📚 Mind<b>${Math.round(d.mindMin || 0)} min</b>${pct(L && L.mind)}</div>
+      <div>⭐ Average<b>${L ? Math.round((L.food + L.water + L.move + L.sleep + L.mind) / 5) + '%' : '—'}</b>of your goals</div></div>
+    <h3 class="sub">Meals</h3>
+    <ul class="list">${food.map((f, i) => `<li><div class="what">${esc(f.name)}<small>${esc(f.time || '')} · P ${Math.round(f.protein || 0)} C ${Math.round(f.carbs || 0)} F ${Math.round(f.fat || 0)}</small></div><div class="num">${Math.round(f.kcal || 0)} kcal</div><button class="again" data-dayagain="${i}" aria-label="Log ${esc(f.name)} today">＋</button></li>`).join('') || '<li class="hint">No meals logged.</li>'}</ul>
+    <p class="hint">＋ logs that meal again today.</p>`;
+  $('dayBody').onclick = e => { const b = e.target.closest('[data-dayagain]'); if (!b) return; const f = food[+b.dataset.dayagain]; const n = new Date();
+    day.food.push({name: f.name, kcal: f.kcal || 0, protein: f.protein || 0, carbs: f.carbs || 0, fat: f.fat || 0, src: 'again',
+      time: n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + pad(n.getMinutes()) + (n.getHours() < 12 ? 'am' : 'pm')});
+    save(); feed('eat'); b.textContent = '✓'; };
+}
+$('histRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-day]'); if (tr) openDay(tr.dataset.day); });
 async function loadHistory() {
   const rows = $('histRows'); const days = [];
   for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
@@ -1127,12 +1195,12 @@ async function loadHistory() {
   const dot = v => '<span class="dot ' + (v == null ? 'dn' : v >= 100 ? 'd1' : v >= 50 ? 'd5' : 'd0') + '"></span>';
   rows.innerHTML = days.map((d, i) => { const l = lv[i];
     const name = i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'});
-    return `<tr><td>${name}</td>${['food','water','move','sleep','mind'].map(k => `<td>${dot(l ? l[k] : null)}</td>`).join('')}</tr>`; }).join('');
+    return `<tr data-day="${dayKey(d)}"><td>${name} ›</td>${['food','water','move','sleep','mind'].map(k => `<td>${dot(l ? l[k] : null)}</td>`).join('')}</tr>`; }).join('');
 }
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 37;
+const APP_V = 38;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
