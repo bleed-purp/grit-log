@@ -282,7 +282,8 @@ const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const DEF_GOALS = {kcal: 2200, protein: 140, water: 8, sleep: 8, mind: 20, steps: 8000};
 let goals = {...DEF_GOALS};
-let day = {food: [], water: 0, mindMin: 0, mindStart: null, sleep: null, steps: null};
+const blankDay = () => ({food: [], water: 0, mindMin: 0, mindStart: null, sleep: null, steps: null});
+let day = blankDay(), dayFor = null;
 
 // ---------- storage: Supabase (with a local copy on this phone) ----------
 const SB = 'https://duqpykejdbmrorhjeilk.supabase.co', KEY = 'sb_publishable_GYHoTT-QXO4kUsIaKJcXcA_4uUeB_WY';
@@ -1055,6 +1056,7 @@ async function growUp() {
     }
   }
   if (todo.length) g.upTo = todo[todo.length - 1]; else if (!g.upTo) g.upTo = dayKey(yest);
+  if (g.news && g.news.length) { events.push(...g.news); g.news = []; }   // things the midnight update did while the app was closed
   goals.grit = g; saveGoals();
   await useStage(goals.gritPreview || g.stage);
   showStage();
@@ -1130,7 +1132,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 35;
+const APP_V = 36;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
@@ -1163,14 +1165,18 @@ function takeParams() {
 // the watch widget can add water or run the reading timer, so pick up the latest from the cloud whenever the app comes back
 async function refreshDay() {
   if (!CODE || saving || document.hidden) return;
+  let rolled = false;
+  if (dayFor && dayFor !== today()) { day = blankDay(); dayFor = today(); rolled = true; render(); }   // past midnight: a fresh day
   try { const g = await rpc('gl_get', {p_code: CODE, p_day: today()});
-    if (g && g.day && !saving) { day = {...day, ...g.day}; local.set('gl-' + today(), day); render(); showTimer(); } } catch (e) {}
+    if (g && g.goals && !saving) { const keepPreview = goals.gritPreview; goals = {...goals, ...g.goals}; if (keepPreview) goals.gritPreview = keepPreview; }
+    if (g && g.day && !saving) { day = {...day, ...g.day}; local.set('gl-' + today(), day); render(); showTimer(); }
+    if (rolled || ((goals.grit || {}).news || []).length) growUp(); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDay(); });
 setInterval(refreshDay, 60000);
 // ---------- start ----------
 const lg = local.get('gl-goals'); if (lg) goals = {...DEF_GOALS, ...lg};
-const ld = local.get('gl-' + today()); if (ld) day = {...day, ...ld};
+dayFor = today(); const ld = local.get('gl-' + today()); if (ld) day = {...day, ...ld};
 render(); showTimer();
 async function boot() {
   try {
