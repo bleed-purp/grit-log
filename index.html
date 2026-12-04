@@ -71,7 +71,7 @@ html.hallpage,html.hallpage body{overflow:hidden;overscroll-behavior:none;height
 html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpage .hdr{flex:none;width:100%}html.hallpage .hall{flex:1;min-height:0;width:100%}
 .stage{position:relative;height:100%;overflow:hidden;background:#2b1a0d;touch-action:none}
 #cv{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
-#chips .spot{transform:translate(-50%,-100%);animation:none}
+#chips .tag{position:absolute;transform:translate(-50%,-100%);min-height:0;padding:2px 7px;border-radius:999px;border:0;font:800 10px Nunito,sans-serif;line-height:1.4;background:rgba(255,255,255,.72);color:#3b1f0e;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
 .dock{position:absolute;left:8px;right:8px;bottom:10px;display:flex;justify-content:space-between;gap:4px;padding:6px 6px 4px;border-radius:18px;background:rgba(43,26,13,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:2}
 .dock button{flex:1;min-width:0;min-height:44px;padding:0;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:1px;color:#fff;font:700 10px Nunito,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .dock i{font-style:normal;font-size:18px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--c,#ffffff) calc(var(--p,0)*1%),rgba(255,255,255,.22) 0);-webkit-mask:none}
@@ -110,6 +110,7 @@ html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpag
 <main class="hall" id="hall">
   <div class="stage" id="stage">
     <canvas id="cv" width="260" height="460" aria-label="Grit's hallway"></canvas>
+    <div id="chips"></div>
     <nav class="dock" id="dock" aria-label="Rooms">
       <button data-open="pToday" aria-label="Today"><i>📊</i><span>Today</span></button>
       <button data-open="pFood" aria-label="Food" data-k="food"><i>🍎</i><span>Food</span></button>
@@ -486,7 +487,7 @@ let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
 const cv = $('cv'), c = cv.getContext('2d');
-const HALL = 10, HW = 1.0, EYE = 1.0, TOP = 2.4, NEAR = 0.3;
+const HALL = 10, HW = 1.3, EYE = 1.0, TOP = 2.4, NEAR = 0.3;
 // one warm palette for the whole hall: walls shift only slightly from room to room
 let PAL = {ceil: '#f4e6cc', end: '#efdcb8', trim: '#8a5a2b', base: '#fbf3e4', rugEdge: '#9c3d1c', rug: '#2f6b5e', door: '#9a6436', doorLine: '#5e3a1c'};
 let ZONES = [ // from z, to z, wall, floor, floor lines
@@ -498,21 +499,21 @@ if (window.__PAL) { PAL = window.__PAL.PAL; ZONES = window.__PAL.ZONES; } // tes
 // box: furniture against a wall (z0..z1 along the wall, dep = how far it sticks out, h = height)
 // wall: flat thing hung on the wall at height up.  bb: free-standing thing that faces you (plant, lamp)
 const THINGS = [
-  {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -0.78, w: 0.34, h: 0.6},
-  {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.5, open: 'pToday', label: '📊 Today'},
+  {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.08, w: 0.34, h: 0.6},
+  {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
   {t: 'box',  k: 'desk',       side: 1,  z0: 0.95, z1: 1.85, dep: 0.48, h: 0.78, sideC: null, topC: '#888888', open: 'pSync', label: '⌚ Watch'},
-  {t: 'wall', k: 'trophies',   side: 1,  z0: 1.95, z1: 2.55, up: 1.15, h: 0.4, tilt: 0.32, open: 'pHistory', label: '🏆 History'},
+  {t: 'wall', k: 'trophies',   side: 1,  z0: 2.05, z1: 2.65, up: 1.15, h: 0.4, tilt: 0.25, open: 'pHistory', label: '🏆 History'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
-  {t: 'box',  k: 'fridge',     side: -1, z0: 2.75, z1: 3.45, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
-  {t: 'box',  k: 'counter',    side: -1, z0: 3.45, z1: 4.6, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
-  {t: 'box',  k: 'cooler',     side: 1,  z0: 3.0, z1: 3.42, dep: 0.38, h: 1.05, sideC: '#aaaaaa', topC: '#55aaff', open: 'pWater', label: '💧 Water'},
-  {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.1, z1: 3.1, x: -0.3, w: 0.26, h: 0.14},
-  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.3, z1: 3.3, x: 0.42, w: 0.26, h: 0.12},
-  {t: 'wall', k: 'picture',    side: 1,  z0: 3.9, z1: 4.55, up: 1.25, h: 0.5},
-  {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.25, z1: 6.15, dep: 0.36, h: 1.5, sideC: '#553300', topC: '#aa5500', open: 'pMind', label: '📚 Mind'},
-  {t: 'box',  k: 'armchair',   side: 1,  z0: 5.7, z1: 6.3, dep: 0.6, h: 0.85, sideC: '#770033', topC: '#ff55aa', open: 'pMind'},
-  {t: 'bb',   k: 'lamp',       side: 1,  z0: 6.55, z1: 6.55, x: 0.82, w: 0.3, h: 1.35},
-  {t: 'wall', k: 'clock',      side: -1, z0: 6.6, z1: 6.9, up: 1.45, h: 0.3},
+  {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
+  {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 4.85, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
+  {t: 'box',  k: 'cooler',     side: 1,  z0: 3.25, z1: 3.67, dep: 0.38, h: 1.05, sideC: '#aaaaaa', topC: '#55aaff', open: 'pWater', label: '💧 Water'},
+  {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.35, z1: 3.35, x: -0.55, w: 0.26, h: 0.14},
+  {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.55, z1: 3.55, x: 0.7, w: 0.26, h: 0.12},
+  {t: 'wall', k: 'picture',    side: 1,  z0: 4.25, z1: 4.9, up: 1.25, h: 0.5},
+  {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#553300', topC: '#aa5500', open: 'pMind', label: '📚 Mind'},
+  {t: 'box',  k: 'armchair',   side: 1,  z0: 5.75, z1: 6.35, dep: 0.6, h: 0.85, sideC: '#770033', topC: '#ff55aa', open: 'pMind'},
+  {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.05, z1: 7.05, x: 1.12, w: 0.3, h: 1.35},
+  {t: 'wall', k: 'clock',      side: -1, z0: 6.95, z1: 7.25, up: 1.6, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.6, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#aa5500', open: 'pSleep'},
   {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#3333aa', topC: '#5555ff', open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.1, z1: 8.6, up: 1.0, h: 0.5, open: 'pGoals', label: '🎯 Goals'},
@@ -526,7 +527,7 @@ const proj = (x, y, z) => { const d = z - camZ; return [CX + x * F / d, CY + (EY
 function dirFor(dx, dz) { return (Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8; }        // 0 = toward you
 function turnToward(a, w) { const d = (w - a + 8) % 8; return d === 0 ? a : (d <= 4 ? (a + 1) % 8 : (a + 7) % 8); }
 // eat at the bowl by the fridge, drink at the dish by the water cooler
-const FEED = {eat: {x: -0.06, z: 3.1, face: 6}, drink: {x: 0.2, z: 3.3, face: 2}};
+const FEED = {eat: {x: -0.31, z: 3.35, face: 6}, drink: {x: 0.48, z: 3.55, face: 2}};
 function feed(kind) { const f = FEED[kind]; G.task = {kind, x: f.x, z: f.z, face: f.face, t: 0}; G.react = null; G.awakeT = Math.max(G.awakeT || 0, 10); }
 function react(kind, secs) { G.react = kind; G.reactT = secs; G.tx = G.x; G.tz = G.z; G.wait = Math.max(G.wait, secs); }
 function moodFrame(t) {
@@ -694,8 +695,15 @@ function drawScene(t, name) {
     const r = drawThing(o); c.globalAlpha = 1;
     if (r && o.open) hits.push({...r, open: o.open});
     const zm = (o.z0 + o.z1) / 2;
+    if (r && o.label && zm - camZ < 3.2 && zm - camZ > 0.6) chips.push({label: o.label, open: o.open, x: r.x + r.w / 2, y: r.y - 2});
 
   }
+  chips.sort((a, b) => a.y - b.y); const placed = [];
+  for (const ch of chips) { ch.y = Math.max(10, ch.y); let g = 0;
+    while (placed.some(p => Math.abs(p.x - ch.x) < 40 && Math.abs(p.y - ch.y) < 16) && g++ < 8) ch.y += 16; placed.push(ch); }
+  const box = $('chips'); let html = '';
+  for (const ch of chips) html += `<button class="tag" data-open="${ch.open}" style="left:${Math.max(8, Math.min(92, ch.x / W * 100)).toFixed(1)}%;top:${(ch.y / H * 100).toFixed(1)}%">${ch.label}</button>`;
+  if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
   updateDock();
 }
 let last = performance.now();
@@ -860,7 +868,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 20;
+const APP_V = 21;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
