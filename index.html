@@ -241,6 +241,8 @@ const SB = 'https://duqpykejdbmrorhjeilk.supabase.co', KEY = 'sb_publishable_GYH
 const local = {get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
                set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 let CODE = local.get('gl-code');
+{ const qc = new URLSearchParams(location.search).get('code');            // Shortcuts open Safari, which has its own storage: let the link carry the code
+  if (qc && /^[0-9a-f-]{36}$/i.test(qc)) { CODE = qc; local.set('gl-code', qc); } }
 async function rpc(fn, body) {
   const r = await fetch(SB + '/rest/v1/rpc/' + fn, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
   if (!r.ok) throw new Error(fn + ' ' + r.status);
@@ -868,7 +870,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 21;
+const APP_V = 22;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
