@@ -575,7 +575,7 @@ const THINGS = [
   {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.02, w: 0.45, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
   {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pJournal'},
-  {t: 'bb',   k: 'notebook',   side: 1,  z0: 1.45, z1: 1.45, x: 1.0, up: 0.76, w: 0.3, h: 0.31, open: 'pJournal', label: '📔 Journal'},
+  {t: 'flat', k: 'notebook',   side: 1,  z0: 1.15, z1: 1.75, x0: 0.84, x1: 1.24, up: 0.765, lift: 0.05, open: 'pJournal', label: '📔 Journal'},
   {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
@@ -645,11 +645,31 @@ const SIDES = {};
 function sideTex(im, side) {
   const key = im.src + side; if (SIDES[key]) return SIDES[key];
   if (!im.complete || !im.naturalWidth) return null;
-  const w = im.naturalWidth, h = im.naturalHeight, t = document.createElement('canvas'); t.width = 48; t.height = h;
-  const x = t.getContext('2d'), col = side < 0 ? Math.round(w * 0.09) : Math.round(w * 0.91);
-  x.imageSmoothingEnabled = false; x.drawImage(im, col, 0, 2, h, 0, 0, 48, h);
-  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, 48, h);
-  x.fillStyle = '#111'; x.fillRect(0, 0, 3, h); x.fillRect(45, 0, 3, h);
+  const w = im.naturalWidth, h = im.naturalHeight, src = document.createElement('canvas'); src.width = w; src.height = h;
+  const sx = src.getContext('2d'); sx.drawImage(im, 0, 0); let d;
+  try { d = sx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+  const t = document.createElement('canvas'); t.width = 48; t.height = h; const x = t.getContext('2d'), out = x.createImageData(48, h);
+  // each row takes the colour just inside the outline on the near edge, so the side follows the piece's own outline;
+  // colours are then smoothed top-to-bottom so the side reads as one painted panel, not stripes
+  const rc = new Array(h).fill(null);
+  for (let y = 0; y < h; y++) {
+    let edge = -1;
+    for (let k = 0; k < w; k++) { const xx = side < 0 ? k : w - 1 - k, o = (y * w + xx) * 4;
+      if (d[o + 3] < 128) continue; if (edge < 0) edge = k;
+      if (k - edge >= Math.max(10, Math.round(w * 0.08))) { rc[y] = [d[o], d[o + 1], d[o + 2]]; break; } }
+  }
+  const R2 = Math.max(4, Math.round(h / 14));
+  for (let y = 0; y < h; y++) {
+    if (!rc[y]) continue; let r = 0, g = 0, b = 0, n2 = 0;
+    for (let k = y - R2; k <= y + R2; k++) if (k >= 0 && k < h && rc[k]) { r += rc[k][0]; g += rc[k][1]; b += rc[k][2]; n2++; }
+    for (let c2 = 0; c2 < 48; c2++) { const q = (y * 48 + c2) * 4, border = c2 < 3 || c2 > 44, f = border ? 0.12 : 0.7 + 0.12 * (c2 / 48);
+      out.data[q] = r / n2 * f; out.data[q + 1] = g / n2 * f; out.data[q + 2] = b / n2 * f; out.data[q + 3] = 255; }
+  }
+  // dark outline along the top and bottom of each solid run
+  for (let y = 0; y < h; y++) for (let c2 = 0; c2 < 48; c2++) { const q = (y * 48 + c2) * 4;
+    if (!out.data[q + 3]) continue; const up = y > 0 ? out.data[q - 48 * 4 + 3] : 0, dn = y < h - 1 ? out.data[q + 48 * 4 + 3] : 0;
+    if (!up || !dn) { out.data[q] = out.data[q + 1] = out.data[q + 2] = 20; } }
+  x.putImageData(out, 0, 0);
   return (SIDES[key] = t);
 }
 function onPlane(im, x, side, z0, z1, yb, yt) {
@@ -701,6 +721,19 @@ function fameBoard() {
     x.fillStyle = '#fff3dc'; x.font = '800 12px Nunito, sans-serif'; x.fillText(r.name, cx, by - 72);
   }
   return fameCv;
+}
+// a picture lying flat on a surface at height y, from x0..x1 and z0..z1 (drawn in thin rows, near rows last)
+function onFlat(im, x0, x1, z0, z1, y, lift) {
+  if (!im.complete || !im.naturalWidth) return;
+  const n = im.naturalHeight, w = im.naturalWidth, rows = 40;
+  for (let i = rows - 1; i >= 0; i--) {
+    const f0 = i / rows, f1 = (i + 1) / rows, za = z1 - f1 * (z1 - z0), zb = z1 - f0 * (z1 - z0);   // picture top = far end
+    if (za - camZ < NEAR) continue;
+    const ya = y + lift * (za - z0) / (z1 - z0), yb = y + lift * (zb - z0) / (z1 - z0);
+    const [ax, ay] = proj(x0, yb, zb), [bx] = proj(x1, yb, zb), [cx, cy] = proj(x0, ya, za), [dx] = proj(x1, ya, za);
+    const top = Math.min(ay, cy), h = Math.abs(cy - ay) + 0.4, left = Math.min(ax, cx), right = Math.max(bx, dx);
+    c.drawImage(im, 0, f0 * n, w, Math.max(1, (f1 - f0) * n), left, top, right - left, h);
+  }
 }
 // an image on any upright plane from (xa, za) to (xb, zb): used for the panels angled toward you
 function onSlant(im, xa, za, xb, zb, yb, yt) {
@@ -759,6 +792,10 @@ let hits = [];
 function bounds(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)}; }
 function drawThing(o) {
   const sd = o.side, xw = sd * HW;
+  if (o.t === 'flat') {                      // lying on a table top
+    onFlat(img(BB[o.k]), o.x0, o.x1, o.z0, o.z1, o.up, o.lift || 0);
+    return o.open ? bounds([proj(o.x0, o.up + .05, Math.max(o.z0, camZ + NEAR)), proj(o.x1, o.up, Math.max(o.z0, camZ + NEAR)), proj(o.x1, o.up + .05, o.z1)]) : null;
+  }
   if (o.t === 'bb') {
     const up = o.up || 0, [x0, y0] = proj(o.x - o.w / 2, up + o.h, o.z0), [x1, y1] = proj(o.x + o.w / 2, up, o.z0), im = img(BB[o.k]);
     if (im.complete) c.drawImage(im, Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
@@ -1018,7 +1055,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 30;
+const APP_V = 32;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
