@@ -507,13 +507,13 @@ const THINGS = [
   {t: 'box',  k: 'desk',       side: 1,  z0: 0.95, z1: 1.85, dep: 0.48, h: 0.78, sideC: null, topC: '#888888', open: 'pSync', label: '⌚ Watch'},
   {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
-  {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#55aaaa', topC: '#aaffff', open: 'pFood', label: '🍎 Food'},
+  {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
   {t: 'box',  k: 'counter',    side: -1, z0: 3.7, z1: 4.85, dep: 0.55, h: 0.82, sideC: '#553300', topC: '#aaaaaa', open: 'pFood'},
-  {t: 'box',  k: 'cooler',     side: 1,  z0: 3.25, z1: 3.67, dep: 0.38, h: 1.05, sideC: '#aaaaaa', topC: '#55aaff', open: 'pWater', label: '💧 Water'},
+  {t: 'box',  k: 'cooler',     side: 1,  z0: 3.25, z1: 3.67, dep: 0.38, h: 1.05, sideC: '#4d6fc4', topC: '#bfe3ff', open: 'pWater', label: '💧 Water'},
   {t: 'bb',   k: 'bowl_food',  side: -1, z0: 3.35, z1: 3.35, x: -0.55, w: 0.26, h: 0.14},
   {t: 'bb',   k: 'bowl_water', side: 1,  z0: 3.55, z1: 3.55, x: 0.7, w: 0.26, h: 0.12},
   {t: 'wall', k: 'picture',    side: 1,  z0: 4.25, z1: 4.9, up: 1.25, h: 0.5},
-  {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#553300', topC: '#aa5500', open: 'pMind', label: '📚 Mind'},
+  {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#6e3f16', topC: '#9c5f2a', open: 'pMind', label: '📚 Mind'},
   {t: 'box',  k: 'armchair',   side: 1,  z0: 5.75, z1: 6.35, dep: 0.6, h: 0.85, sideC: '#770033', topC: '#ff55aa', open: 'pMind'},
   {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.05, z1: 7.05, x: 1.12, w: 0.3, h: 1.35},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.95, z1: 7.25, up: 1.6, h: 0.3},
@@ -925,7 +925,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 25;
+const APP_V = 26;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
