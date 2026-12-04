@@ -97,6 +97,10 @@ html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpag
 .fame1.gone{filter:grayscale(.85);opacity:.85}
 .stagebox .hp{margin-top:8px;font-size:14px}.stagebox .hp b{font:600 16px Fredoka,sans-serif}
 .stagebox .warn{margin-top:6px;padding:6px 8px;border-radius:10px;background:#f4cfc4;color:#7a2410;font-weight:700;font-size:13px}
+.jpic{position:relative;margin:8px 0}.jpic img{width:100%;max-height:260px;object-fit:cover;border-radius:12px;border:2px solid var(--line)}.jpic .x{position:absolute;top:6px;right:6px}
+label.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer}
+.jday{font:600 16px Fredoka,sans-serif;margin:16px 0 6px;color:var(--soft)}.jent{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px;position:relative}
+.jent time{font-size:12px;color:var(--soft);font-weight:800}.jent p{margin:4px 0 0;white-space:pre-wrap}.jent img{width:100%;border-radius:10px;margin-top:8px}.jent .del{position:absolute;top:6px;right:8px;min-height:28px;padding:0 8px;font-size:12px;background:none;border:0;color:var(--soft)}
 .growmsg{text-align:center}.growmsg .big{font-size:56px}.growmsg h2{font:600 24px Fredoka,sans-serif;margin:4px 0}.growmsg button{margin-top:10px;width:100%}
 .streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .streaks div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
@@ -117,6 +121,7 @@ html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpag
       <button data-open="pWater" aria-label="Water" data-k="water"><i>💧</i><span>Water</span></button>
       <button data-open="pMind" aria-label="Mind" data-k="mind"><i>📚</i><span>Mind</span></button>
       <button data-open="pSleep" aria-label="Sleep" data-k="sleep"><i>🌙</i><span>Sleep</span></button>
+      <button data-open="pJournal" aria-label="Journal"><i>📔</i><span>Journal</span></button>
       <button data-open="pGoals" aria-label="Goals"><i>🎯</i><span>Goals</span></button>
       <button data-open="pHistory" aria-label="History"><i>🏆</i><span>Grit</span></button>
     </nav>
@@ -151,6 +156,17 @@ html.hallpage body{display:flex;flex-direction:column;height:100svh}html.hallpag
   <label for="sMin">Or add minutes by hand</label>
   <div class="row"><input id="sMin" type="number" inputmode="numeric" placeholder="0"><button id="mAdd" style="flex:none">Add</button></div>
   <p class="hint" id="mindNow"></p>
+</div></div>
+
+<div class="sheet" id="pJournal" role="dialog" aria-modal="true" aria-label="Journal"><div class="panel">
+  <div class="top"><h2>Journal</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <label for="jText">What's on your mind?</label>
+  <textarea id="jText" rows="3" placeholder="A couple of lines about today…"></textarea>
+  <div class="jpic" id="jPicWrap" hidden><img id="jPic" alt="Photo for this entry"><button class="x" id="jPicX" aria-label="Remove photo">×</button></div>
+  <div class="row"><label class="btn" style="flex:1;text-align:center;margin:0">📷 Add a photo<input id="jFile" type="file" accept="image/*" hidden></label>
+    <button class="main" id="jSave" style="flex:1">Save entry</button></div>
+  <p class="hint">Journal entries stay private on this phone.</p>
+  <div id="jList"></div>
 </div></div>
 
 <div class="sheet" id="pSleep" role="dialog" aria-modal="true" aria-label="Sleep"><div class="panel">
@@ -342,6 +358,46 @@ $('ssSave').onclick = () => {
 };
 $('mAdd').onclick = () => { const m = parseFloat($('sMin').value); if (m > 0) { day.mindMin += m; $('sMin').value = ''; save(); react('excited', 1.5); } };
 $('wMinus2').onclick = () => { day.water = Math.max(0, day.water - 1); save(); };
+// ---------- journal: a few lines and maybe a photo, kept on this phone (IndexedDB) ----------
+const JDB = new Promise((res, rej) => { try { const r = indexedDB.open('grit-journal', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('e', {keyPath: 'id'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+async function jStore(mode) { return (await JDB).transaction('e', mode).objectStore('e'); }
+const jReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+let jPhoto = null;
+async function jShrink(file) {            // phone photos are huge: keep a 1280px JPEG
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const cvs = document.createElement('canvas'); cvs.width = Math.round(bmp.width * k); cvs.height = Math.round(bmp.height * k);
+  cvs.getContext('2d').drawImage(bmp, 0, 0, cvs.width, cvs.height);
+  return await new Promise(r => cvs.toBlob(r, 'image/jpeg', 0.82));
+}
+$('jFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { jPhoto = await jShrink(f); } catch (err) { jPhoto = f; }
+  $('jPic').src = URL.createObjectURL(jPhoto); $('jPicWrap').hidden = false; e.target.value = ''; };
+$('jPicX').onclick = () => { jPhoto = null; $('jPicWrap').hidden = true; };
+$('jSave').onclick = async () => {
+  const text = $('jText').value.trim(); if (!text && !jPhoto) { $('jText').focus(); return; }
+  const now = new Date();
+  try { await jReq((await jStore('readwrite')).put({id: now.getTime(), date: today(), time: now.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), text, photo: jPhoto}));
+  } catch (e) { alert('Could not save this entry on the phone.'); return; }
+  $('jText').value = ''; jPhoto = null; $('jPicWrap').hidden = true; react('excited', 1.5); jRender();
+};
+const jUrls = [];
+async function jRender() {
+  let all = []; try { all = await jReq((await jStore('readonly')).getAll()); } catch (e) {}
+  jUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  all.sort((a, b) => b.id - a.id);
+  let html = '', last = '';
+  for (const e of all.slice(0, 60)) {
+    if (e.date !== last) { last = e.date; html += '<div class="jday">' + (e.date === today() ? 'Today' : new Date(e.date + 'T12:00').toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'})) + '</div>'; }
+    let img = ''; if (e.photo) { const u = URL.createObjectURL(e.photo); jUrls.push(u); img = '<img src="' + u + '" alt="Journal photo">'; }
+    html += '<div class="jent"><time>' + e.time + '</time><button class="del" data-jdel="' + e.id + '" aria-label="Delete entry">Delete</button>' + (e.text ? '<p>' + e.text.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])) + '</p>' : '') + img + '</div>';
+  }
+  $('jList').innerHTML = html || '<p class="hint">No entries yet. Your first one shows up here.</p>';
+}
+$('jList').addEventListener('click', async e => { const b = e.target.closest('[data-jdel]'); if (!b) return;
+  if (!confirm('Delete this journal entry? This can\'t be undone.')) return;
+  try { await jReq((await jStore('readwrite')).delete(+b.dataset.jdel)); } catch (err) {} jRender(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-open="pJournal"]')) jRender(); }, true);
+
 // open / close the room panels
 function closeSheets() { document.querySelectorAll('.sheet.on').forEach(x => x.classList.remove('on')); stopScan(); }
 document.addEventListener('click', e => {
@@ -505,7 +561,7 @@ if (window.__PAL) { PAL = window.__PAL.PAL; ZONES = window.__PAL.ZONES; } // tes
 const THINGS = [
   {t: 'bb',   k: 'plant',      side: -1, z0: 0.75, z1: 0.75, x: -1.02, w: 0.45, h: 0.6},
   {t: 'shelf',               side: -1, z0: 1.05, z1: 2.15, up: 1.05, h: 0.42, tilt: 0.35, open: 'pToday', label: '📊 Today'},
-  {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pSync', label: '⌚ Watch'},
+  {t: 'box',  k: 'desk',       side: 1,  z0: 0.8, z1: 2.2, dep: 0.5, h: 0.76, sideC: null, topC: '#8a8f96', open: 'pJournal', label: '📔 Journal'},
   {t: 'wall', k: 'fame',       side: 1,  z0: 2.0, z1: 2.75, up: 1.1, h: 0.5, tilt: 0.28, open: 'pHistory', label: '🏆 Hall of Fame'},
   {t: 'wall', k: 'clock',      side: 1,  z0: 1.2, z1: 1.5, up: 1.6, h: 0.3},
   {t: 'box',  k: 'fridge',     side: -1, z0: 3.0, z1: 3.7, dep: 0.62, h: 1.45, sideC: '#3f8f98', topC: '#8fd3da', open: 'pFood', label: '🍎 Food'},
@@ -814,7 +870,7 @@ function frame(now) {
 cv.addEventListener('click', ev => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else { $(h.open).classList.add('on'); if (h.open === 'pHistory') { loadHistory(); showStage(); } } return; } }
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.grit) { if (MOOD === 'sleep') { G.awakeT = 15; G.face = 0; react('tired', 1.5); } else react(Math.random() < .5 ? 'wave' : 'excited', 1.6); } else { $(h.open).classList.add('on'); if (h.open === 'pHistory') { loadHistory(); showStage(); } if (h.open === 'pJournal') jRender(); } return; } }
 });
 Object.keys(GRIT).forEach(gimg);
 size(); hallHeight(); onScroll(); camZ = camGoal; requestAnimationFrame(frame);
@@ -947,7 +1003,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 28;
+const APP_V = 29;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
