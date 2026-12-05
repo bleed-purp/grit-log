@@ -653,7 +653,7 @@ const THINGS = [
   {t: 'bb',   k: 'tv',         side: 1,  z0: 7.75, z1: 7.75, x: 0.88, w: 0.82, h: 0.66, open: 'pBacklog', label: '📺 Backlog'},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
-  {t: 'bb',   k: 'bed34',      side: -1, z0: 8.45, z1: 8.45, x: -0.74, w: 1.12, h: 0.84, foot: [[0.02, 0.74], [0.3, 0.6], [1.03, 0.86], [0.66, 1.04]], open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'bed',  k: 'bed',        side: -1, x0: -1.0, x1: 0.04, z0: 8.15, z1: 9.98, h: 0.45, open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
@@ -791,13 +791,13 @@ function fameBoard() {
 // a picture lying flat on a surface at height y, from x0..x1 and z0..z1 (drawn in thin rows, near rows last)
 function onFlat(im, x0, x1, z0, z1, y, lift) {
   if (!im.complete || !im.naturalWidth) return;
-  const n = im.naturalHeight, w = im.naturalWidth, rows = 40;
+  const n = im.naturalHeight, w = im.naturalWidth, rows = 90;
   for (let i = rows - 1; i >= 0; i--) {
     const f0 = i / rows, f1 = (i + 1) / rows, za = z1 - f1 * (z1 - z0), zb = z1 - f0 * (z1 - z0);   // picture top = far end
     if (za - camZ < NEAR) continue;
     const ya = y + lift * (za - z0) / (z1 - z0), yb = y + lift * (zb - z0) / (z1 - z0);
     const [ax, ay] = proj(x0, yb, zb), [bx] = proj(x1, yb, zb), [cx, cy] = proj(x0, ya, za), [dx] = proj(x1, ya, za);
-    const top = Math.min(ay, cy), h = Math.abs(cy - ay) + 0.4, left = Math.min(ax, cx), right = Math.max(bx, dx);
+    const top = Math.min(ay, cy), h = Math.abs(cy - ay) + 0.4, left = (ax + cx) / 2, right = (bx + dx) / 2;
     c.drawImage(im, 0, f0 * n, w, Math.max(1, (f1 - f0) * n), left, top, right - left, h);
   }
 }
@@ -878,18 +878,33 @@ let hits = [];
 function bounds(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)}; }
 function drawThing(o) {
   const sd = o.side, xw = sd * HW;
-  if (o.t === 'bed') {                        // lies along the wall: a tilted top (pillows at the far end) over a side panel
-    const xw = sd * HW, xf = sd * (HW - o.dep), za = Math.max(o.z0, camZ + NEAR); if (o.z1 <= za) return null;
-    const hN = o.h, hF = o.h + o.lift, hAt = z => hN + o.lift * (z - o.z0) / (o.z1 - o.z0);
-    onFlat(img('hall/bedtop.png'), Math.min(xf, xw), Math.max(xf, xw), o.z0, o.z1, hN, o.lift);
-    onPlane(img('hall/bed_side.png'), xf, sd, o.z0, o.z1, 0, hN, hF);
-    if (o.z0 >= za) {                         // wooden headboard at the near end, by the nightstand
-      const hb = o.h + 0.02, fb = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, hb, o.z0), proj(xf + sd * .04, hb + .03, o.z0)];
-      poly(fb, '#9a6436'); outline(fb);
-      const inset = [proj(xf - sd * .06, .08, o.z0), proj(xw - sd * .06, .08, o.z0), proj(xw - sd * .06, hb - .08, o.z0), proj(xf - sd * .06, hb - .08, o.z0)];
-      poly(inset, '#b87a45'); outline(inset);
-    }
-    return bounds([proj(xf, hF + .1, o.z1), proj(xw, hN, za), proj(xf, 0, za)]);
+  if (o.t === 'bed') {                        // lies flat on the floor, headboard against the end wall under the window
+    const x0 = o.x0, x1 = o.x1, z0 = o.z0, z1 = o.z1, h = o.h; if (z0 <= camZ + NEAR) return null;
+    // soft shadow on the floor
+    const sh = [proj(x0 - .04, 0, z0 - .06), proj(x1 + .04, 0, z0 - .06), proj(x1 + .04, 0, z1), proj(x0 - .04, 0, z1)];
+    poly(sh, 'rgba(40,20,5,.25)');
+    // headboard
+    const hb = [proj(x0 - .03, 0, z1), proj(x1 + .03, 0, z1), proj(x1 + .03, h + .42, z1), proj(x0 - .03, h + .42, z1)];
+    poly(hb, '#9a6436'); outline(hb);
+    const hi = [proj(x0 + .07, h + .06, z1), proj(x1 - .07, h + .06, z1), proj(x1 - .07, h + .34, z1), proj(x0 + .07, h + .34, z1)];
+    poly(hi, '#b87a45'); outline(hi);
+    // the side you can see (the one facing the middle of the hall)
+    const vx = (x0 + x1) / 2 < 0 ? x1 : x0;
+    const rail = [proj(vx, 0.05, z0), proj(vx, 0.05, z1), proj(vx, .2, z1), proj(vx, .2, z0)]; poly(rail, '#8a5a2b'); outline(rail);
+    const quilt = [proj(vx, .17, z0), proj(vx, .17, z1), proj(vx, h, z1), proj(vx, h, z0)]; poly(quilt, '#2f5b9a'); outline(quilt);
+    // mattress top, pillows at the far end
+    const tp = [proj(x0, h, z0), proj(x1, h, z0), proj(x1, h, z1), proj(x0, h, z1)];
+    c.save(); c.beginPath(); tp.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();
+    onFlat(img('hall/bedflat.png'), x0, x1, z0, z1, h, 0); c.restore();
+    // pillows propped up against the headboard
+    const pi = img('hall/pillows.png'), pz = z1 - .16;
+    if (pi.complete && pi.naturalWidth) { const [px0, py0] = proj(x0 + .05, h + .24, pz), [px1, py1] = proj(x1 - .05, h - .02, pz); c.drawImage(pi, px0, py0, px1 - px0, py1 - py0); }
+    // front: quilt hanging over the foot, then a low footboard
+    const fq = [proj(x0, .17, z0), proj(x1, .17, z0), proj(x1, h, z0), proj(x0, h, z0)]; poly(fq, '#3a6bb0'); outline(fq);
+    const fb = [proj(x0 - .03, 0, z0 - .02), proj(x1 + .03, 0, z0 - .02), proj(x1 + .03, .26, z0 - .02), proj(x0 - .03, .26, z0 - .02)];
+    poly(fb, '#9a6436'); outline(fb);
+    [x0 - .03, x1 - .02].forEach(px => { const lg = [proj(px, 0, z0 - .02), proj(px + .05, 0, z0 - .02), proj(px + .05, h + .08, z0 - .02), proj(px, h + .08, z0 - .02)]; poly(lg, '#7d4f27'); outline(lg); });
+    return bounds([proj(x0, h + .42, z1), proj(x1, 0, z0), proj(x0, 0, z0)]);
   }
   if (o.t === 'flat') {                      // lying on a table top
     onFlat(img(BB[o.k]), o.x0, o.x1, o.z0, o.z1, o.up, o.lift || 0);
@@ -1005,7 +1020,7 @@ function frame(now) {
   const sleeping = MOOD === 'sleep' && G.awakeT <= 0 && !G.react && !G.task;
   if (sleeping) {
     // his bed is in the bedroom; if you weren't looking when he dozed off, that's where he is
-    if (!G.inBed && (G.z - camZ < 0.6 || G.z - camZ > 4.5 || !G.seen)) { G.x = 0.12; G.z = 8.75; G.face = 0; }
+    if (!G.inBed && (G.z - camZ < 0.6 || G.z - camZ > 4.5 || !G.seen)) { G.x = -0.48; G.z = 8.9; G.face = 0; }
     G.inBed = true; G.tx = G.x; G.tz = G.z;
   } else G.inBed = false;
   if (G.task) { G.tx = G.task.x; G.tz = G.task.z; }
@@ -1217,7 +1232,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 42;
+const APP_V = 43;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
