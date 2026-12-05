@@ -617,7 +617,7 @@ async function useStage(st) {
   STAGE = st; Object.keys(META[st]).forEach(n => img(gpath(st, n)));
 }
 function stageFor(xp) { let s = 'hatchling'; for (const k of STAGES) if (xp >= STAGE_XP[k]) s = k; return s; }
-const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "notebook", "tv", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
+const BB = Object.fromEntries(["armchair", "bed", "bed_side", "bookshelf", "bowl_food", "bowl_water", "calendar", "trophies", "chair", "clock", "cooler", "counter", "desk", "fridge", "heart", "notebook", "tv", "bed34", "lamp", "nightstand", "picture", "plant", "window", "window_night"].map(k => [k, 'hall/' + k + '.png']));
 let MOOD = 'idle';
 const IMG = {};
 function img(src) { if (!IMG[src]) { const i = new Image(); i.src = src; IMG[src] = i; } return IMG[src]; }
@@ -650,10 +650,10 @@ const THINGS = [
   {t: 'box',  k: 'bookshelf',  side: -1, z0: 5.45, z1: 6.35, dep: 0.36, h: 1.5, sideC: '#6e3f16', topC: '#9c5f2a', open: 'pMind', label: '📚 Mind'},
   {t: 'bb',   k: 'armchair',   side: 1,  z0: 6.05, z1: 6.05, x: 0.96, w: 0.68, h: 0.74, open: 'pMind'},
   {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.0, z1: 7.0, x: 1.12, w: 0.3, h: 1.35},
-  {t: 'box',  k: 'tv',         side: 1,  z0: 7.45, z1: 8.3, dep: 0.32, h: 0.8, sideC: '#553300', topC: null, open: 'pBacklog', label: '📺 Backlog'},
+  {t: 'bb',   k: 'tv',         side: 1,  z0: 7.75, z1: 7.75, x: 0.88, w: 0.82, h: 0.66, open: 'pBacklog', label: '📺 Backlog'},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
-  {t: 'box',  k: 'bed_side',   side: -1, z0: 7.95, z1: 9.35, dep: 0.92, h: 0.55, sideC: '#4a78cf', topC: '#5b8ee0', plainSide: true, band: [0.22, '#9a6436'], pillow: true, open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'bb',   k: 'bed34',      side: -1, z0: 8.45, z1: 8.45, x: -0.72, w: 1.15, h: 0.86, open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
@@ -1200,7 +1200,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 38;
+const APP_V = 39;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
