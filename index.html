@@ -652,7 +652,7 @@ const THINGS = [
   {t: 'bb',   k: 'lamp',       side: 1,  z0: 7.0, z1: 7.0, x: 1.12, w: 0.3, h: 1.35},
   {t: 'bb',   k: 'tv',         side: 1,  z0: 7.75, z1: 7.75, x: 0.88, w: 0.82, h: 0.66, open: 'pBacklog', label: '📺 Backlog'},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
-  {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
+  {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', sideImg: 'nsside', topImg: 'nstop', open: 'pSleep'},
   {t: 'bed',  k: 'bed',        side: -1, x0: -1.0, x1: 0.04, z0: 8.15, z1: 9.98, h: 0.45, open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
@@ -884,10 +884,8 @@ function drawThing(o) {
     const sh = [proj(x0 - .04, 0, z0 - .06), proj(x1 + .04, 0, z0 - .06), proj(x1 + .04, 0, z1), proj(x0 - .04, 0, z1)];
     poly(sh, 'rgba(40,20,5,.25)');
     // headboard
-    const hb = [proj(x0 - .03, 0, z1), proj(x1 + .03, 0, z1), proj(x1 + .03, h + .42, z1), proj(x0 - .03, h + .42, z1)];
-    poly(hb, '#9a6436'); outline(hb);
-    const hi = [proj(x0 + .07, h + .06, z1), proj(x1 - .07, h + .06, z1), proj(x1 - .07, h + .34, z1), proj(x0 + .07, h + .34, z1)];
-    poly(hi, '#b87a45'); outline(hi);
+    const hi = img('hall/headboard.png');
+    if (hi.complete && hi.naturalWidth) { const [hx0, hy0] = proj(x0 - .07, h + .5, z1), [hx1, hy1] = proj(x1 + .07, 0, z1); c.drawImage(hi, hx0, hy0, hx1 - hx0, hy1 - hy0); }
     // the side you can see (the one facing the middle of the hall)
     const vx = (x0 + x1) / 2 < 0 ? x1 : x0;
     const rail = [proj(vx, 0.05, z0), proj(vx, 0.05, z1), proj(vx, .2, z1), proj(vx, .2, z0)]; poly(rail, '#8a5a2b'); outline(rail);
@@ -899,11 +897,9 @@ function drawThing(o) {
     // pillows propped up against the headboard
     const pi = img('hall/pillows.png'), pz = z1 - .16;
     if (pi.complete && pi.naturalWidth) { const [px0, py0] = proj(x0 + .05, h + .24, pz), [px1, py1] = proj(x1 - .05, h - .02, pz); c.drawImage(pi, px0, py0, px1 - px0, py1 - py0); }
-    // front: quilt hanging over the foot, then a low footboard
-    const fq = [proj(x0, .17, z0), proj(x1, .17, z0), proj(x1, h, z0), proj(x0, h, z0)]; poly(fq, '#3a6bb0'); outline(fq);
-    const fb = [proj(x0 - .03, 0, z0 - .02), proj(x1 + .03, 0, z0 - .02), proj(x1 + .03, .26, z0 - .02), proj(x0 - .03, .26, z0 - .02)];
-    poly(fb, '#9a6436'); outline(fb);
-    [x0 - .03, x1 - .02].forEach(px => { const lg = [proj(px, 0, z0 - .02), proj(px + .05, 0, z0 - .02), proj(px + .05, h + .08, z0 - .02), proj(px, h + .08, z0 - .02)]; poly(lg, '#7d4f27'); outline(lg); });
+    // front: the footboard with the quilt draped over it
+    const fi = img('hall/footboard.png');
+    if (fi.complete && fi.naturalWidth) { const [fx0, fy0] = proj(x0 - .06, h + .14, z0 - .03), [fx1, fy1] = proj(x1 + .06, 0, z0 - .03); c.drawImage(fi, fx0, fy0, fx1 - fx0, fy1 - fy0); }
     return bounds([proj(x0, h + .42, z1), proj(x1, 0, z0), proj(x0, 0, z0)]);
   }
   if (o.t === 'flat') {                      // lying on a table top
@@ -944,12 +940,14 @@ function drawThing(o) {
   // box: front face on the plane facing the hall, plus the near side and (if below eye level) the top
   const xf = xw - sd * o.dep, top = o.h, za = Math.max(o.z0, camZ + NEAR + 0.05);
   if (o.z1 <= za) return null;
-  if (top < EYE && o.topC) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC); outline(tp);
+  if (top < EYE && o.topC) { const tp = [proj(xf, top, za), proj(xf, top, o.z1), proj(xw, top, o.z1), proj(xw, top, za)]; poly(tp, o.topC);
+    if (o.topImg) { c.save(); c.beginPath(); tp.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip(); onFlat(img('hall/' + o.topImg + '.png'), Math.min(xf, xw), Math.max(xf, xw), za, o.z1, top, 0); c.restore(); }
+    outline(tp);
     if (o.pillow) { const pz0 = Math.max(o.z0 + .08, za), pz1 = o.z0 + .5;      // a pillow at the head of the bed
       if (pz1 > pz0) { const pl = [proj(xf - sd * .12, top + .06, pz0), proj(xf - sd * .12, top + .06, pz1), proj(xw - sd * .1, top + .06, pz1), proj(xw - sd * .1, top + .06, pz0)]; poly(pl, '#fbf6ea'); outline(pl); } } }
   // soft contact shadow on the floor in front of it
   poly([proj(xf, 0.002, za), proj(xf, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, o.z1), proj(xf - sd * 0.08, 0.002, za)], 'rgba(0,0,0,.22)');
-  if (o.z0 >= za && o.sideC) { const st = o.plainSide ? null : sideTex(img(BB[o.k]), o.sideFrom ? -sd : sd);
+  if (o.z0 >= za && o.sideC) { const st = o.sideImg ? img('hall/' + o.sideImg + '.png') : o.plainSide ? null : sideTex(img(BB[o.k]), o.sideFrom ? -sd : sd);
     if (st) onSlant(st, xf, o.z0, xw, o.z0, 0, top);
     else { const sideF = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, top, o.z0), proj(xf, top, o.z0)]; poly(sideF, o.sideC); outline(sideF);
       if (o.band) { const bf = [proj(xf, 0, o.z0), proj(xw, 0, o.z0), proj(xw, o.band[0], o.z0), proj(xf, o.band[0], o.z0)]; poly(bf, o.band[1]); outline(bf); } } }
@@ -1232,7 +1230,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 43;
+const APP_V = 44;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
