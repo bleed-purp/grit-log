@@ -653,7 +653,7 @@ const THINGS = [
   {t: 'bb',   k: 'tv',         side: 1,  z0: 7.75, z1: 7.75, x: 0.88, w: 0.82, h: 0.66, open: 'pBacklog', label: '📺 Backlog'},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
-  {t: 'bb',   k: 'bed34',      side: -1, z0: 8.45, z1: 8.45, x: -0.72, w: 1.15, h: 0.86, open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'bb',   k: 'bed34',      side: -1, z0: 8.45, z1: 8.45, x: -0.74, w: 1.12, h: 0.84, foot: [[0.02, 0.74], [0.3, 0.6], [1.03, 0.86], [0.66, 1.04]], open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
@@ -883,8 +883,11 @@ function drawThing(o) {
   }
   if (o.t === 'bb') {
     const up = o.up || 0, [x0, y0] = proj(o.x - o.w / 2, up + o.h, o.z0), [x1, y1] = proj(o.x + o.w / 2, up, o.z0), im = img(BB[o.k]);
-    if (!up && o.h > 0.3) {                 // soft contact shadow for pieces standing on the floor
-      const [sx, sy] = proj(o.x, 0.002, o.z0 + .02), rw = (x1 - x0) * .55, rh = Math.max(2, (x1 - x0) * .09);
+    if (o.foot) {                           // a shadow shaped like the piece's footprint (the bed is seen at an angle)
+      const W2 = x1 - x0, H2 = y1 - y0; c.fillStyle = 'rgba(40,20,5,.26)'; c.beginPath();
+      o.foot.forEach(([fx, fy], i) => (i ? c.lineTo : c.moveTo).call(c, x0 + fx * W2, y0 + fy * H2)); c.closePath(); c.fill();
+    } else if (!up && o.h > 0.3) {                 // soft contact shadow for pieces standing on the floor
+      const sx = (x0 + x1) / 2, sy = y1 - (y1 - y0) * (o.shadowUp || 0.05), rw = (x1 - x0) * (o.shadowW || .5), rh = Math.max(2, (x1 - x0) * (o.shadowH || .08));
       c.fillStyle = 'rgba(40,20,5,.28)'; c.beginPath(); c.ellipse(sx, sy, rw, rh, 0, 0, Math.PI * 2); c.fill(); }
     if (im.complete) c.drawImage(im, Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
     return o.open ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null;
@@ -1200,7 +1203,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 39;
+const APP_V = 40;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
