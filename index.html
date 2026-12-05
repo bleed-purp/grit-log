@@ -653,7 +653,7 @@ const THINGS = [
   {t: 'bb',   k: 'tv',         side: 1,  z0: 7.75, z1: 7.75, x: 0.88, w: 0.82, h: 0.66, open: 'pBacklog', label: '📺 Backlog'},
   {t: 'wall', k: 'clock',      side: -1, z0: 6.75, z1: 7.05, up: 1.35, h: 0.3},
   {t: 'box',  k: 'nightstand', side: -1, z0: 7.4, z1: 7.95, dep: 0.42, h: 0.62, sideC: '#553300', topC: '#c77a35', open: 'pSleep'},
-  {t: 'bed',  k: 'bed',        side: -1, z0: 7.95, z1: 9.45, dep: 0.95, h: 0.4, lift: 0.3, open: 'pSleep', label: '🌙 Sleep'},
+  {t: 'bb',   k: 'bed34',      side: -1, z0: 8.45, z1: 8.45, x: -0.74, w: 1.12, h: 0.84, foot: [[0.02, 0.74], [0.3, 0.6], [1.03, 0.86], [0.66, 1.04]], open: 'pSleep', label: '🌙 Sleep'},
   {t: 'wall', k: 'calendar',   side: 1,  z0: 8.55, z1: 9.0, up: 1.0, h: 0.56, open: 'pGoals', label: '🎯 Goals'},
   {t: 'wall', k: 'picture',    side: 1,  z0: 9.15, z1: 9.7, up: 1.15, h: 0.44}];
 const DIRS = ['F','FR','R','BR','B','BL','L','FL'];
@@ -1217,7 +1217,7 @@ async function loadHistory() {
 document.addEventListener('click', e => { const o = e.target.closest('[data-open="pHistory"]'); if (o) { loadHistory(); showStage(); } });
 
 // ---------- updates: check for a newer version and refresh by itself ----------
-const APP_V = 41;
+const APP_V = 42;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); const j = await r.json();
